@@ -1,0 +1,113 @@
+Pager usage is off.
+Null display is "∅".
+                                                       version                                                        | current_database  | current_setting | current_schema 
+----------------------------------------------------------------------------------------------------------------------+-------------------+-----------------+----------------
+ PostgreSQL 14.24 on x86_64-apple-darwin22.6.0, compiled by Apple clang version 14.0.3 (clang-1403.0.22.14.1), 64-bit | ext150_disposable | UTC             | public
+(1 row)
+
+  table_name   | ordinal |  column_name  |          data_type          | not_null | identity_kind | default_expr |        owned_sequence         
+---------------+---------+---------------+-----------------------------+----------+---------------+--------------+-------------------------------
+ attendees     |       1 | Id            | integer                     | t        | d             | ∅            | public."attendees_Id_seq"
+ attendees     |       2 | FirstName     | text                        | t        | ∅             | ∅            | ∅
+ attendees     |       3 | LastName      | text                        | t        | ∅             | ∅            | ∅
+ attendees     |       4 | Email         | text                        | t        | ∅             | ∅            | ∅
+ conferences   |       1 | Id            | integer                     | t        | d             | ∅            | public."conferences_Id_seq"
+ conferences   |       2 | Title         | text                        | t        | ∅             | ∅            | ∅
+ conferences   |       3 | Description   | text                        | f        | ∅             | ∅            | ∅
+ conferences   |       4 | Location      | text                        | f        | ∅             | ∅            | ∅
+ conferences   |       5 | Venue         | text                        | f        | ∅             | ∅            | ∅
+ conferences   |       6 | StartDate     | timestamp without time zone | t        | ∅             | ∅            | ∅
+ conferences   |       7 | EndDate       | timestamp without time zone | t        | ∅             | ∅            | ∅
+ conferences   |       8 | Status        | text                        | t        | ∅             | ∅            | ∅
+ conferences   |       9 | MaxAttendees  | integer                     | f        | ∅             | ∅            | ∅
+ conferences   |      10 | OrganizerName | text                        | f        | ∅             | ∅            | ∅
+ conferences   |      11 | Website       | text                        | f        | ∅             | ∅            | ∅
+ registrations |       1 | Id            | integer                     | t        | d             | ∅            | public."registrations_Id_seq"
+ registrations |       2 | RegisteredAt  | timestamp without time zone | t        | ∅             | ∅            | ∅
+ registrations |       3 | Status        | text                        | t        | ∅             | ∅            | ∅
+ registrations |       4 | ConferenceId  | integer                     | t        | ∅             | ∅            | ∅
+ registrations |       5 | AttendeeId    | integer                     | t        | ∅             | ∅            | ∅
+ rooms         |       1 | Id            | integer                     | t        | d             | ∅            | public."rooms_Id_seq"
+ rooms         |       2 | Name          | text                        | t        | ∅             | ∅            | ∅
+ rooms         |       3 | Capacity      | integer                     | t        | ∅             | ∅            | ∅
+ rooms         |       4 | Location      | text                        | f        | ∅             | ∅            | ∅
+ sessions      |       1 | Id            | integer                     | t        | d             | ∅            | public."sessions_Id_seq"
+ sessions      |       2 | Title         | text                        | t        | ∅             | ∅            | ∅
+ sessions      |       3 | Description   | text                        | f        | ∅             | ∅            | ∅
+ sessions      |       4 | StartTime     | timestamp without time zone | t        | ∅             | ∅            | ∅
+ sessions      |       5 | EndTime       | timestamp without time zone | t        | ∅             | ∅            | ∅
+ sessions      |       6 | Capacity      | integer                     | t        | ∅             | ∅            | ∅
+ sessions      |       7 | ConferenceId  | integer                     | t        | ∅             | ∅            | ∅
+ sessions      |       8 | SpeakerId     | integer                     | f        | ∅             | ∅            | ∅
+ sessions      |       9 | RoomId        | integer                     | f        | ∅             | ∅            | ∅
+ speakers      |       1 | Id            | integer                     | t        | d             | ∅            | public."speakers_Id_seq"
+ speakers      |       2 | FirstName     | text                        | t        | ∅             | ∅            | ∅
+ speakers      |       3 | LastName      | text                        | t        | ∅             | ∅            | ∅
+ speakers      |       4 | Bio           | text                        | f        | ∅             | ∅            | ∅
+ speakers      |       5 | Email         | text                        | f        | ∅             | ∅            | ∅
+(38 rows)
+
+  table_name   |                  conname                  | contype |                                 definition                                  | update_action | delete_action | condeferrable | condeferred | convalidated 
+---------------+-------------------------------------------+---------+-----------------------------------------------------------------------------+---------------+---------------+---------------+-------------+--------------
+ attendees     | PK_attendees                              | p       | PRIMARY KEY ("Id")                                                          | ∅             | ∅             | f             | f           | t
+ conferences   | PK_conferences                            | p       | PRIMARY KEY ("Id")                                                          | ∅             | ∅             | f             | f           | t
+ registrations | FK_registrations_attendees_AttendeeId     | f       | FOREIGN KEY ("AttendeeId") REFERENCES attendees("Id") ON DELETE CASCADE     | a             | c             | f             | f           | t
+ registrations | FK_registrations_conferences_ConferenceId | f       | FOREIGN KEY ("ConferenceId") REFERENCES conferences("Id") ON DELETE CASCADE | a             | c             | f             | f           | t
+ registrations | PK_registrations                          | p       | PRIMARY KEY ("Id")                                                          | ∅             | ∅             | f             | f           | t
+ rooms         | PK_rooms                                  | p       | PRIMARY KEY ("Id")                                                          | ∅             | ∅             | f             | f           | t
+ sessions      | FK_sessions_conferences_ConferenceId      | f       | FOREIGN KEY ("ConferenceId") REFERENCES conferences("Id") ON DELETE CASCADE | a             | c             | f             | f           | t
+ sessions      | FK_sessions_rooms_RoomId                  | f       | FOREIGN KEY ("RoomId") REFERENCES rooms("Id")                               | a             | a             | f             | f           | t
+ sessions      | FK_sessions_speakers_SpeakerId            | f       | FOREIGN KEY ("SpeakerId") REFERENCES speakers("Id")                         | a             | a             | f             | f           | t
+ sessions      | PK_sessions                               | p       | PRIMARY KEY ("Id")                                                          | ∅             | ∅             | f             | f           | t
+ speakers      | PK_speakers                               | p       | PRIMARY KEY ("Id")                                                          | ∅             | ∅             | f             | f           | t
+(11 rows)
+
+   tablename   |           indexname           |                                             indexdef                                              
+---------------+-------------------------------+---------------------------------------------------------------------------------------------------
+ attendees     | PK_attendees                  | CREATE UNIQUE INDEX "PK_attendees" ON public.attendees USING btree ("Id")
+ conferences   | PK_conferences                | CREATE UNIQUE INDEX "PK_conferences" ON public.conferences USING btree ("Id")
+ registrations | IX_registrations_AttendeeId   | CREATE INDEX "IX_registrations_AttendeeId" ON public.registrations USING btree ("AttendeeId")
+ registrations | IX_registrations_ConferenceId | CREATE INDEX "IX_registrations_ConferenceId" ON public.registrations USING btree ("ConferenceId")
+ registrations | PK_registrations              | CREATE UNIQUE INDEX "PK_registrations" ON public.registrations USING btree ("Id")
+ rooms         | PK_rooms                      | CREATE UNIQUE INDEX "PK_rooms" ON public.rooms USING btree ("Id")
+ sessions      | IX_sessions_ConferenceId      | CREATE INDEX "IX_sessions_ConferenceId" ON public.sessions USING btree ("ConferenceId")
+ sessions      | IX_sessions_RoomId            | CREATE INDEX "IX_sessions_RoomId" ON public.sessions USING btree ("RoomId")
+ sessions      | IX_sessions_SpeakerId         | CREATE INDEX "IX_sessions_SpeakerId" ON public.sessions USING btree ("SpeakerId")
+ sessions      | PK_sessions                   | CREATE UNIQUE INDEX "PK_sessions" ON public.sessions USING btree ("Id")
+ speakers      | PK_speakers                   | CREATE UNIQUE INDEX "PK_speakers" ON public.speakers USING btree ("Id")
+(11 rows)
+
+     sequencename     | data_type | start_value | min_value | max_value  | increment_by | cycle | cache_size | last_value 
+----------------------+-----------+-------------+-----------+------------+--------------+-------+------------+------------
+ attendees_Id_seq     | integer   |           1 |         1 | 2147483647 |            1 | f     |          1 |          ∅
+ conferences_Id_seq   | integer   |           1 |         1 | 2147483647 |            1 | f     |          1 |          3
+ registrations_Id_seq | integer   |           1 |         1 | 2147483647 |            1 | f     |          1 |          ∅
+ rooms_Id_seq         | integer   |           1 |         1 | 2147483647 |            1 | f     |          1 |          4
+ sessions_Id_seq      | integer   |           1 |         1 | 2147483647 |            1 | f     |          1 |          7
+ speakers_Id_seq      | integer   |           1 |         1 | 2147483647 |            1 | f     |          1 |          3
+(6 rows)
+
+  table_name   | count 
+---------------+-------
+ attendees     |     0
+ conferences   |     3
+ registrations |     0
+ rooms         |     4
+ sessions      |     7
+ speakers      |     3
+(6 rows)
+
+ ConferenceId | count 
+--------------+-------
+            1 |     3
+            2 |     2
+            3 |     2
+(3 rows)
+
+ Id |      Title       |      StartDate      |       EndDate       |  Status   
+----+------------------+---------------------+---------------------+-----------
+  1 | .NET Summit 2024 | 2024-10-14 00:00:00 | 2024-10-16 00:00:00 | COMPLETED
+  2 | CloudOps Days    | 2025-03-05 00:00:00 | 2025-03-06 00:00:00 | UPCOMING
+  3 | Data & AI Forum  | 2025-06-18 00:00:00 | 2025-06-19 00:00:00 | UPCOMING
+(3 rows)
+
