@@ -1,0 +1,20 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Speaker {
+  id        Int     @id(map: "PK_speakers") @default(autoincrement()) @map("Id")
+  firstName String  @map("FirstName") @db.Text
+  lastName  String  @map("LastName") @db.Text
+  bio       String? @map("Bio") @db.Text
+  email     String? @map("Email") @db.Text
+
+  @@map("speakers")
+}
