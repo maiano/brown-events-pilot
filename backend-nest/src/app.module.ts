@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Controller, Get, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { ConferencesModule } from './conferences/conferences.module.js';
 import { PrismaModule } from './database/prisma.module.js';
 
 @Controller()
@@ -12,7 +13,7 @@ class HealthController {
 }
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ConferencesModule],
   controllers: [HealthController],
 })
 export class AppModule {}

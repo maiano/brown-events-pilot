@@ -1,5 +1,23 @@
 # Development Log
 
+## EXT-150 — M3: Graph compatibility and bounded SQL
+
+I implemented the first NestJS business endpoint, `GET /api/conferences/{id}/sessions`, using recursive SQL for reachability and an iterative JSON encoder for cycle handling.
+
+The legacy write probes revealed that registration POST responses depend on EF Core tracking history. We agreed to preserve the cold-response shape and keep the new registration's root `conference` null.
+
+Another difference appeared in deep graphs: the legacy serializer failed at depth 32, while Nest returned the complete graph. We accepted this as a legacy limitation and used an independent fixture oracle to verify deeper responses.
+
+During SQL measurement, I found that our log parser missed multiline SELECT statements. I fixed the parser and verified the results against raw PostgreSQL logs.
+
+The final 160 cold and 160 warm trials confirmed one business SELECT for empty lists and two for nonempty lists. Graph comparisons passed, including cycles, inverse relationships and cross-conference data.
+
+The main tradeoff is response size: the 50-session fixture produced 8.33 MB of JSON. Bounded SQL does not mean bounded serialization or memory cost.
+
+M3 passed independent review and was approved for commit. The remaining benchmark comparator and reproduction issues are tracked for M4; resource and concurrency risks remain under TD-005.
+
+[Detailed M3 evidence](specs/EXT-150/evidence/m3-graph-gate.md)
+
 ## EXT-150 — M2: Database foundation
 
 I completed the PostgreSQL foundation for the NestJS migration. I used a separate disposable PostgreSQL 14.24 container to avoid touching the existing development database.

@@ -11,7 +11,7 @@ const provisioningDatabase = 'ext150_m2c_test';
 const version = '140024';
 export const initialMigration = '20261124212457_init';
 
-const scenarios = ['schema', 'timestamps', 'fresh', 'concurrent', 'rollback', 'occupied', 'adoption'] as const;
+const scenarios = ['schema', 'timestamps', 'fresh', 'concurrent', 'rollback', 'occupied', 'adoption', 'graph'] as const;
 type Scenario = typeof scenarios[number];
 type Identity = { system: string; started: string; version: string };
 type DatabaseRecord = { oid: string; owned: boolean };
