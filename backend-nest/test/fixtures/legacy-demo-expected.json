@@ -1,0 +1,173 @@
+{
+  "attendees": [],
+  "conferences": [
+    {
+      "Id": 1,
+      "Title": ".NET Summit 2024",
+      "Description": "The premier .NET conference for enterprise developers. Three tracks covering ASP.NET Core, EF Core, and cloud-native patterns.",
+      "Location": "Prague, Czech Republic",
+      "Venue": "Prague Convention Centre",
+      "StartDate": "2024-10-14 00:00:00",
+      "EndDate": "2024-10-16 00:00:00",
+      "Status": "COMPLETED",
+      "MaxAttendees": 600,
+      "OrganizerName": "DotNet Crew",
+      "Website": "https://dotnetsummit.example.com"
+    },
+    {
+      "Id": 2,
+      "Title": "CloudOps Days",
+      "Description": "Kubernetes, observability, platform engineering, and SRE practices for modern infrastructure teams.",
+      "Location": "Amsterdam, Netherlands",
+      "Venue": "Beurs van Berlage",
+      "StartDate": "2025-03-05 00:00:00",
+      "EndDate": "2025-03-06 00:00:00",
+      "Status": "UPCOMING",
+      "MaxAttendees": 400,
+      "OrganizerName": "Infra Guild",
+      "Website": null
+    },
+    {
+      "Id": 3,
+      "Title": "Data & AI Forum",
+      "Description": "Machine learning, vector databases, and LLM integrations for the working software engineer.",
+      "Location": "Warsaw, Poland",
+      "Venue": "Warsaw Expo Centre",
+      "StartDate": "2025-06-18 00:00:00",
+      "EndDate": "2025-06-19 00:00:00",
+      "Status": "UPCOMING",
+      "MaxAttendees": 250,
+      "OrganizerName": "DataFlow Community",
+      "Website": null
+    }
+  ],
+  "registrations": [],
+  "rooms": [
+    {
+      "Id": 1,
+      "Name": "Hall A",
+      "Capacity": 300,
+      "Location": "Ground Floor"
+    },
+    {
+      "Id": 2,
+      "Name": "Room 101",
+      "Capacity": 80,
+      "Location": "First Floor"
+    },
+    {
+      "Id": 3,
+      "Name": "Room 202",
+      "Capacity": 50,
+      "Location": "Second Floor"
+    },
+    {
+      "Id": 4,
+      "Name": "Workshop",
+      "Capacity": 30,
+      "Location": "Basement"
+    }
+  ],
+  "sessions": [
+    {
+      "Id": 1,
+      "Title": "EF Core Performance Deep Dive",
+      "Description": "Query profiling, batching strategies, and caching patterns for production EF Core applications.",
+      "StartTime": "2024-10-14 10:00:00",
+      "EndTime": "2024-10-14 11:00:00",
+      "Capacity": 300,
+      "ConferenceId": 1,
+      "SpeakerId": 1,
+      "RoomId": 1
+    },
+    {
+      "Id": 2,
+      "Title": "ASP.NET Core Minimal APIs in Practice",
+      "Description": "When to use minimal APIs over controllers, and how to structure them for production applications.",
+      "StartTime": "2024-10-14 11:30:00",
+      "EndTime": "2024-10-14 12:30:00",
+      "Capacity": 80,
+      "ConferenceId": 1,
+      "SpeakerId": 2,
+      "RoomId": 2
+    },
+    {
+      "Id": 3,
+      "Title": "Async .NET in Practice",
+      "Description": "Writing correct and efficient asynchronous code in .NET: patterns, pitfalls, and real-world examples.",
+      "StartTime": "2024-10-15 09:00:00",
+      "EndTime": "2024-10-15 10:00:00",
+      "Capacity": 50,
+      "ConferenceId": 1,
+      "SpeakerId": 2,
+      "RoomId": 3
+    },
+    {
+      "Id": 4,
+      "Title": "Kubernetes for .NET Developers",
+      "Description": "Manifests, health checks, graceful shutdown, and resource limits — from a developer's perspective.",
+      "StartTime": "2025-03-05 10:00:00",
+      "EndTime": "2025-03-05 11:00:00",
+      "Capacity": 200,
+      "ConferenceId": 2,
+      "SpeakerId": 3,
+      "RoomId": 1
+    },
+    {
+      "Id": 5,
+      "Title": "OpenTelemetry End-to-End",
+      "Description": "Traces, metrics, logs. Instrumenting a real microservices application from zero to Grafana dashboard.",
+      "StartTime": "2025-03-05 14:00:00",
+      "EndTime": "2025-03-05 15:00:00",
+      "Capacity": 80,
+      "ConferenceId": 2,
+      "SpeakerId": 3,
+      "RoomId": 2
+    },
+    {
+      "Id": 6,
+      "Title": "Building RAG Systems with .NET",
+      "Description": "Vector embeddings, semantic search, and retrieval-augmented generation using Microsoft.Extensions.AI.",
+      "StartTime": "2025-06-18 10:00:00",
+      "EndTime": "2025-06-18 11:30:00",
+      "Capacity": 120,
+      "ConferenceId": 3,
+      "SpeakerId": 1,
+      "RoomId": 1
+    },
+    {
+      "Id": 7,
+      "Title": "EF Core + pgvector: Vector Search in Postgres",
+      "Description": "Storing and querying vector embeddings inside PostgreSQL using the pgvector extension and EF Core.",
+      "StartTime": "2025-06-18 14:00:00",
+      "EndTime": "2025-06-18 15:00:00",
+      "Capacity": 50,
+      "ConferenceId": 3,
+      "SpeakerId": 2,
+      "RoomId": 3
+    }
+  ],
+  "speakers": [
+    {
+      "Id": 1,
+      "FirstName": "Alice",
+      "LastName": "Novak",
+      "Bio": "Principal Engineer at CloudScale. 15 years in distributed systems.",
+      "Email": "alice.novak@example.com"
+    },
+    {
+      "Id": 2,
+      "FirstName": "Ben",
+      "LastName": "Okafor",
+      "Bio": "Author of 'Pragmatic .NET'. Microsoft MVP.",
+      "Email": "ben.okafor@example.com"
+    },
+    {
+      "Id": 3,
+      "FirstName": "Chloe",
+      "LastName": "Tanaka",
+      "Bio": "Staff SRE at Observio. Reliability evangelist.",
+      "Email": "chloe.tanaka@example.com"
+    }
+  ]
+}

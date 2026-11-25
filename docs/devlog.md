@@ -1,5 +1,23 @@
 # Development Log
 
+## EXT-150 — M2: Database foundation
+
+I completed the PostgreSQL foundation for the NestJS migration. I used a separate disposable PostgreSQL 14.24 container to avoid touching the existing development database.
+
+**Schema.** Prisma initially generated `SERIAL` columns instead of the legacy `IDENTITY` columns. I adjusted the migration SQL and compared the deployed catalogs. All six tables match the legacy schema, apart from the two approved uniqueness constraints.
+
+**Timestamps.** Prisma's regular `DateTime` conversion loses microseconds. I used parameterized SQL with `timestamp::text` to preserve the stored values. Tests confirmed six-digit precision and safe handling of historical infinity values.
+
+**Demo seed.** I moved the legacy seed into a standalone command. It preserves the original data and relationships, handles concurrent runs, and rolls back completely on failure.
+
+**Legacy adoption.** I also tested migration of a populated legacy database. Compatible data survived unchanged; schema drift, duplicates and unsupported timestamps correctly blocked adoption. Fresh deployment remains the primary path.
+
+**Review.** Independent review uncovered unsafe database test isolation. I replaced fixed database targets with per-run disposable databases and verified the actual PostgreSQL server identity before writes and cleanup. After these fixes, all 74 unit and 55 integration tests passed.
+
+M2 passed independent review and is ready to commit. Next is M3: reproducing the legacy response graph with bounded SQL queries.
+
+[Detailed M2 evidence](specs/EXT-150/evidence/m2-schema-and-seed.md)
+
 ## BEVN-101 — Sessions endpoint performance investigation
 
 **Date:** 2026-11-20

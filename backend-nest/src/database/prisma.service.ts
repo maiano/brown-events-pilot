@@ -12,7 +12,14 @@ export class PrismaService implements OnApplicationShutdown {
       throw new Error('DATABASE_URL is required');
     }
 
-    this.client = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+    const url = URL.parse(connectionString);
+    if (!url) {
+      throw new Error('DATABASE_URL must be a valid URL');
+    }
+    const options = url.searchParams.getAll('options').at(-1);
+    // Startup settings apply to every connection in the adapter pool.
+    url.searchParams.set('options', `${options ? `${options} ` : ''}-c DateStyle=ISO,YMD -c TimeZone=UTC`);
+    this.client = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.href }) });
   }
 
   async onApplicationShutdown(): Promise<void> {

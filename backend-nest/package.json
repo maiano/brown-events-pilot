@@ -12,7 +12,8 @@
     "test:unit": "tsc -p tsconfig.test.json && vitest run dist-test/test/unit",
     "test:integration": "tsc -p tsconfig.test.json && vitest run dist-test/test/integration",
     "prisma:generate": "prisma generate",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "seed:demo": "node dist/database/demo-seed.js"
   },
   "dependencies": {
     "@nestjs/common": "12.4.0",
