@@ -38,7 +38,7 @@ export function encodeSessionGraph(graph: ReadonlyMap<GraphKey, GraphNode>, root
   return encodeGraph(graph, 'session', rootIds, 'sessions-envelope');
 }
 
-function encodeGraph(
+export function encodeGraph(
   graph: ReadonlyMap<GraphKey, GraphNode>, kind: EntityKind, rootIds: readonly number[], shape: ResponseShape,
 ): string {
   const keys = rootIds.map((id) => graphKey(kind, id));

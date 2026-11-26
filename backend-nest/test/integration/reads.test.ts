@@ -143,23 +143,26 @@ describe('remaining reads and cross-route behavior', () => {
     });
   }, 30_000);
 
-  it('keeps unrelated routing, parser, and internal errors on their existing HTTP paths', async () => {
+  it('keeps unmatched routes, malformed bodies, and internal URI errors distinct', async () => {
     const empty = graphFixtures.find(({ name }) => name === 'roots-0')!;
     await listen(empty, false, async (url, _sql, app) => {
       for (const path of ['/api/unknown/%', '/api/conferences/%FF/extra']) {
         expect(await requestRawPath(url, path)).toStrictEqual({
-          status: 404, body: { statusCode: 404, error: 'Not Found', message: `Cannot GET ${path}` },
+          status: 404, body: { statusCode: 404, code: 'NOT_FOUND', message: 'Resource not found' },
         });
       }
       const malformedPath = '/api/conferences/%FF';
       expect(await requestRawPath(url, malformedPath, { method: 'POST' })).toStrictEqual({
-        status: 400, body: { statusCode: 400, error: 'Bad Request', message: "Failed to decode param '%FF'" },
+        status: 404, body: { statusCode: 404, code: 'NOT_FOUND', message: 'Resource not found' },
       });
       expect(await requestRawPath(url, malformedPath, {
         headers: { 'Content-Type': 'application/json', 'Content-Length': 1 },
       }, '{')).toStrictEqual({
         status: 400,
-        body: { statusCode: 400, error: 'Bad Request', message: expect.stringContaining('in JSON at position') },
+        body: {
+          statusCode: 400, code: 'VALIDATION_ERROR', message: 'Request validation failed',
+          errors: [{ field: 'body', message: 'body contains malformed JSON' }],
+        },
       });
       vi.spyOn(app.get(GraphLoader), 'loadConference').mockRejectedValue(new URIError('internal error'));
       expect(await requestRawPath(url, '/api/conferences/1')).toStrictEqual({

@@ -2,7 +2,7 @@ import { formatStoredTimestamp } from '../common/timestamps.js';
 
 type Scalar = string | number | null;
 
-type Payloads = {
+export type Payloads = {
   conference: {
     id: number; title: string; description: string | null; location: string | null; venue: string | null;
     startDate: string; endDate: string; status: string; maxAttendees: number | null;
@@ -31,7 +31,7 @@ export function graphKey(kind: EntityKind, id: number): GraphKey {
   return `${kind}:${id}`;
 }
 
-export function materializeGraph(rows: readonly GraphRow[]): ReadonlyMap<GraphKey, GraphNode> {
+export function materializeGraph(rows: readonly GraphRow[], isolatedSession = false): ReadonlyMap<GraphKey, GraphNode> {
   const graph = new Map<GraphKey, GraphNode>();
   for (const row of [...rows].sort((a, b) => a.id - b.id)) {
     const scalars = { ...row.payload };
@@ -48,9 +48,9 @@ export function materializeGraph(rows: readonly GraphRow[]): ReadonlyMap<GraphKe
           startTime: formatStoredTimestamp(row.payload.startTime), endTime: formatStoredTimestamp(row.payload.endTime),
         });
         navigations = {
-          conference: graphKey('conference', row.payload.conferenceId),
-          speaker: row.payload.speakerId === null ? null : graphKey('speaker', row.payload.speakerId),
-          room: row.payload.roomId === null ? null : graphKey('room', row.payload.roomId),
+          conference: isolatedSession ? null : graphKey('conference', row.payload.conferenceId),
+          speaker: isolatedSession || row.payload.speakerId === null ? null : graphKey('speaker', row.payload.speakerId),
+          room: isolatedSession || row.payload.roomId === null ? null : graphKey('room', row.payload.roomId),
         };
         break;
       case 'registration':

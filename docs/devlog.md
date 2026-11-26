@@ -1,5 +1,29 @@
 # Development Log
 
+## EXT-150 — M5 Writes, validation and transactions
+
+I kept the approved body-ID rejection and the four discarded React
+registration fields. I reused the graph encoder and timestamp projections
+for all six writes. The READ COMMITTED registration transaction uses the
+database constraints and a separate exact-email lookup to resolve races.
+
+After independent review, I moved error handling to a global Nest filter
+and normalized Express parser errors before Nest could expose its default
+diagnostics. I preserved the field-level error for malformed IDs on matched
+routes and tested the structured 404 on unmatched methods. I validated
+Unicode before persistence and used PostgreSQL snapshots to verify that
+rejections leave all six business tables unchanged.
+
+I bounded the timeout and cancellation test waits and made cleanup run
+even if the HTTP request fails. Both cases again rolled back in PostgreSQL
+before readback, and each retry created one registration pair. I ran
+180 integration tests, 76 unit tests, seven comparator tests and all 24
+list query checks successfully. I verified cleanup of all 91 databases
+from the serial run. Large connected graphs retain the response-size
+cost recorded in M4.
+
+[Detailed M5 evidence](specs/EXT-150/evidence/m5-writes.md)
+
 ## EXT-150 — M4 Remaining reads
 
 I added the five remaining GET routes with fixed root selectors and reused

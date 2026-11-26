@@ -1,7 +1,8 @@
 import 'reflect-metadata';
-import { Controller, Get, Module, type OnModuleInit } from '@nestjs/common';
-import { HttpAdapterHost, NestFactory } from '@nestjs/core';
-import { handlePathIdDecodeError } from './common/path-id-decode-error.js';
+import { Controller, Get, Module, type INestApplication, type OnModuleInit } from '@nestjs/common';
+import { APP_FILTER, HttpAdapterHost, NestFactory } from '@nestjs/core';
+import { HttpErrorFilter, normalizeAdapterError } from './common/http-error.filter.js';
+import { validateParsedWriteBody, validateWriteBodyHeaders, WriteValidationPipe } from './common/request-validation.js';
 import { ConferencesModule } from './conferences/conferences.module.js';
 import { SessionsModule } from './sessions/sessions.module.js';
 import { SpeakersModule } from './speakers/speakers.module.js';
@@ -18,16 +19,30 @@ class HealthController {
 @Module({
   imports: [PrismaModule, ConferencesModule, SessionsModule, SpeakersModule],
   controllers: [HealthController],
+  providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],
 })
 export class AppModule implements OnModuleInit {
   constructor(private readonly adapterHost: HttpAdapterHost) {}
 
   onModuleInit() {
-    // Nest mounts the controller routes before this hook and its fallback handlers after it.
-    this.adapterHost.httpAdapter.use(handlePathIdDecodeError);
+    // Preserve Express error details before Nest's fallback maps them to HttpExceptions.
+    this.adapterHost.httpAdapter.use(normalizeAdapterError);
   }
 }
 
-export function createApp() {
-  return NestFactory.create(AppModule, { abortOnError: false });
+interface ExpressApplication extends INestApplication {
+  useBodyParser(type: 'json', options: { strict: boolean }): void;
+  useBodyParser(type: 'urlencoded', options: { extended: boolean }): void;
+}
+
+export async function createApp() {
+  const app = await NestFactory.create<ExpressApplication>(AppModule, {
+    abortOnError: false, bodyParser: false, rawBody: true,
+  });
+  app.use(validateWriteBodyHeaders);
+  app.useBodyParser('json', { strict: false });
+  app.useBodyParser('urlencoded', { extended: true });
+  app.use(validateParsedWriteBody);
+  app.useGlobalPipes(new WriteValidationPipe());
+  return app;
 }
