@@ -1,5 +1,36 @@
 # Development Log
 
+## EXT-150 — M4 Remaining reads
+
+I added the five remaining GET routes with fixed root selectors and reused
+M3's reachability query, materializer, and active-path encoder. I kept
+conference registrations in the Conferences controller and delegated the
+read to Registrations. Each selector determines the top-level rows while
+the graph follows every reachable relationship.
+
+I hardened the Python comparator and added the tracked legacy write probe
+suite. An initial probe and integration run overlapped at the database
+inventory check, so I serialized the remaining runs. On the deep
+conference fixture, insertion order changed the branch where the legacy
+serializer hit its depth limit. I corrected the diagnostic matcher and
+retained the valid benchmark pairs.
+
+The HTTP tests passed for all six routes. I verified that changing route
+order left the responses byte-equivalent and that committing a terminal
+session's new speaker link made a previously separate component visible on
+the next request. The final serial run passed 121 integration tests and
+verified fixture cleanup. The 76 unit tests and seven comparator tests
+also passed.
+
+Independent review found that Express rejected malformed path encoding
+before the ID pipe. The HTTP boundary now returns the same field-level
+error for those requests. The route-order test describes separate Nest
+listeners with different request histories.
+
+The completed matrix included 170 Nest and 164 legacy cold/warm pairs. All 340 Nest exchanges met the SQL ceiling: one business SELECT for empty roots and two for populated roots. Legacy startup seeding made six empty-conference baseline pairs incomparable, so I excluded them.
+
+[Detailed M4 evidence](specs/EXT-150/evidence/m4-list-queries.md)
+
 ## EXT-150 — M3: Graph compatibility and bounded SQL
 
 I implemented the first NestJS business endpoint, `GET /api/conferences/{id}/sessions`, using recursive SQL for reachability and an iterative JSON encoder for cycle handling.

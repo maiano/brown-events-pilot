@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import type { EntityKind, GraphRow } from '../../src/graph/graph-projection.js';
 import type { GraphFixture } from '../fixtures/graph-fixtures.js';
 
-type Tree = string | number | null | Tree[] | { [key: string]: Tree };
+export type Tree = string | number | null | Tree[] | { [key: string]: Tree };
 
 export function expectedGraph(fixture: GraphFixture, rows: readonly GraphRow[] = fixture.rows) {
+  const ids = rows.flatMap((row) => row.kind === 'session' && row.payload.conferenceId === fixture.conferenceId
+    ? [row.id] : []);
+  return { data: expectedRoots(rows, 'session', ids.sort((a, b) => a - b)) };
+}
+
+export function expectedRoots(rows: readonly GraphRow[], kind: EntityKind, ids: readonly number[]): Tree[] {
   const conferences = rows.filter((row) => row.kind === 'conference');
   const sessions = rows.filter((row) => row.kind === 'session');
   const registrations = rows.filter((row) => row.kind === 'registration');
@@ -46,8 +53,7 @@ export function expectedGraph(fixture: GraphFixture, rows: readonly GraphRow[] =
         return { ...p, registrations: many(registrations.filter(({ payload }) => payload.attendeeId === row.id)) };
     }
   }
-  return { data: sessions.filter(({ payload }) => payload.conferenceId === fixture.conferenceId)
-    .sort((a, b) => a.id - b.id).map((row) => expand(row, [])) };
+  return ids.map((id) => expand(rows.find((row) => row.kind === kind && row.id === id), []));
 }
 
 function canonical(value: unknown, field?: string): string {
@@ -65,6 +71,14 @@ function canonical(value: unknown, field?: string): string {
 
 export function compareGraphs(actual: unknown, expected: unknown): void {
   assert.equal(canonical(actual), canonical(expected));
+}
+
+export function compareGraphJson(actual: string, expected: unknown): void {
+  const result = spawnSync('python3', ['-B', 'test/performance/graph_comparator.py'], {
+    input: `[${actual},${JSON.stringify(expected)}]`, encoding: 'utf8',
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 0, result.stderr);
 }
 
 export function reachedEntities(tree: Tree, kind: EntityKind): Set<string> {

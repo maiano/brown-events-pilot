@@ -8,9 +8,10 @@ export class HttpErrorFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const status = exception instanceof HttpException ? exception.getStatus() : 500;
     const response = host.switchToHttp().getResponse();
-    const body = status === 400 && exception instanceof HttpException
+    const isKnownError = exception instanceof HttpException && (status === 400 || status === 404);
+    const body = isKnownError
       ? exception.getResponse()
       : { statusCode: 500, code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred' };
-    this.adapterHost.httpAdapter.reply(response, body, status === 400 ? 400 : 500);
+    this.adapterHost.httpAdapter.reply(response, body, isKnownError ? status : 500);
   }
 }

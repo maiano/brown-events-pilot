@@ -4,18 +4,46 @@ import {
 } from '../database/timestamp-projections.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import type { GraphRow } from './graph-projection.js';
+import type { EntityKind, GraphRow } from './graph-projection.js';
+
+export type LoadedGraph = { kind: EntityKind; rootIds: number[]; rows: GraphRow[] };
 
 @Injectable()
 export class GraphLoader {
   constructor(private readonly prisma: PrismaService) {}
 
   loadConferenceSessions(conferenceId: number) {
+    return this.load('session', Prisma.sql`
+      SELECT "Id" AS id FROM public.sessions WHERE "ConferenceId" = ${conferenceId}
+      ORDER BY "Id"
+    `);
+  }
+
+  loadConferences() {
+    return this.load('conference', Prisma.sql`SELECT "Id" AS id FROM public.conferences ORDER BY "Id"`);
+  }
+
+  loadConference(id: number) {
+    return this.load('conference', Prisma.sql`SELECT "Id" AS id FROM public.conferences WHERE "Id" = ${id}`);
+  }
+
+  loadConferenceRegistrations(conferenceId: number) {
+    return this.load('registration', Prisma.sql`
+      SELECT "Id" AS id FROM public.registrations WHERE "ConferenceId" = ${conferenceId} ORDER BY "Id"
+    `);
+  }
+
+  loadSession(id: number) {
+    return this.load('session', Prisma.sql`SELECT "Id" AS id FROM public.sessions WHERE "Id" = ${id}`);
+  }
+
+  loadSpeakers() {
+    return this.load('speaker', Prisma.sql`SELECT "Id" AS id FROM public.speakers ORDER BY "Id"`);
+  }
+
+  private load(kind: EntityKind, selector: Prisma.Sql): Promise<LoadedGraph> {
     return this.prisma.client.$transaction(async (transaction) => {
-      const roots = await transaction.$queryRaw<Array<{ id: number }>>`
-        SELECT "Id" AS id FROM public.sessions WHERE "ConferenceId" = ${conferenceId}
-        ORDER BY "Id"
-      `;
+      const roots = await transaction.$queryRaw<Array<{ id: number }>>(selector);
       const rootIds = roots.map(({ id }) => id);
       const rows = rootIds.length === 0 ? [] : await transaction.$queryRaw<GraphRow[]>`
         WITH RECURSIVE links (left_kind, left_id, right_kind, right_id) AS (
@@ -39,7 +67,7 @@ export class GraphLoader {
             (right_kind, right_id, left_kind, left_id)
           ) AS edge(source_kind, source_id, target_kind, target_id)
         ), reachable (kind, id) AS (
-          SELECT 'session'::text, value::integer
+          SELECT ${kind}::text, value::integer
           FROM jsonb_array_elements_text(${JSON.stringify(rootIds)}::jsonb)
           UNION
           SELECT e.target_kind, e.target_id
@@ -89,7 +117,7 @@ export class GraphLoader {
                  r."ConferenceId" AS "conferenceId", r."AttendeeId" AS "attendeeId"
         ) payload WHERE n.kind = 'registration'
       `;
-      return { rootIds, rows };
+      return { kind, rootIds, rows };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
   }
 }

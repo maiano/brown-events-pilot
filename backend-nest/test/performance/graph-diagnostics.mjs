@@ -1,5 +1,8 @@
 import { subscribe } from 'node:diagnostics_channel';
 
-subscribe('brown-events.sessions-graph', (metrics) => {
+function report(metrics) {
   process.stdout.write(`M3_GRAPH ${JSON.stringify(metrics)}\n`);
-});
+}
+
+subscribe('brown-events.sessions-graph', report);
+subscribe('brown-events.read-graph', report);

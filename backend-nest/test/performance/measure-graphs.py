@@ -1,4 +1,4 @@
-"""Compare complete M3 HTTP responses and PostgreSQL statements on the isolated M2 service."""
+"""Compare complete HTTP graphs and PostgreSQL statements on the isolated test service."""
 
 import argparse
 from contextlib import contextmanager
@@ -13,7 +13,10 @@ import socket
 import subprocess
 import time
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+
+from graph_comparator import canonical, canonical_json, parse_json
+from legacy_write_probes import run_probes
 
 TEST_DB = 'ext150_m2c_test'
 HOST = '127.0.0.1'
@@ -24,11 +27,12 @@ FROM pg_control_system()"""
 HEADER = re.compile(r'^M3\|[^|]+\|(\d+)\|([^|]*)\|([^|]*)\| (.*)$')
 STATEMENT = re.compile(r'^LOG:\s+(?:statement|execute [^:]+):\s*(.*)$')
 PARAMS = re.compile(r"(\$\d+) = ('(?:[^']|'')*'|NULL)(?:, |$)")
-TIMESTAMPS = {'startDate', 'endDate', 'startTime', 'endTime', 'registeredAt'}
-DEPTH_DIAGNOSTIC = re.compile(
-    r'System\.Text\.Json\.JsonException: .*maximum allowed depth of 32\..*Path: '
-    r'\$\.data\.Speaker\.Sessions\.Room\.Sessions\.Conference\.Registrations\.Attendee\.Registrations\.'
+DEPTH_PREFIX = r'System\.Text\.Json\.JsonException: .*maximum allowed depth of 32\..*Path: \$\.'
+SESSIONS_DEPTH_DIAGNOSTIC = re.compile(
+    DEPTH_PREFIX + r'data\.Speaker\.Sessions\.Room\.Sessions\.Conference\.Registrations\.Attendee\.Registrations\.'
 )
+LIST_DEPTH_DIAGNOSTIC = re.compile(DEPTH_PREFIX + r'(?:Sessions|Registrations)\.')
+
 
 
 def run(args, *, sql=None, env=None):
@@ -187,9 +191,11 @@ def statements(text):
     return records
 
 
-def request(url):
+def request(url, method="GET", payload=None):
+    data = None if payload is None else json.dumps(payload).encode()
+    headers = {} if data is None else {"Content-Type": "application/json"}
     try:
-        response = urlopen(url, timeout=30)
+        response = urlopen(Request(url, data=data, headers=headers, method=method), timeout=30)
     except HTTPError as error:
         response = error
     with response:
@@ -252,17 +258,6 @@ def backend(server, build, db, app, args, directory):
             log.close()
 
 
-def canonical(value, field=None, legacy=False):
-    if isinstance(value, dict):
-        return {k: canonical(v, k, legacy) for k, v in sorted(value.items()) if not (legacy and k == 'lazyLoader')}
-    if isinstance(value, list):
-        members = [canonical(v, legacy=legacy) for v in value]
-        return sorted(members, key=json.dumps) if field in ('sessions', 'registrations') else members
-    if legacy and field in TIMESTAMPS and isinstance(value, str):
-        return value.removesuffix('Z').removesuffix('+00:00')
-    return value
-
-
 def window(records, token, app, db):
     def marker(suffix):
         matches = [i for i, row in enumerate(records) if row['app'] == 'm3-control' and row['db'] == db
@@ -277,11 +272,11 @@ def window(records, token, app, db):
     return [row for row in within if row['app'] == app and row['db'] == db]
 
 
-def capture(server, url, db, app, fixture, directory, phase):
+def capture(server, url, db, app, path, directory, phase):
     token = f'{app}_{phase}'
     server.client(db, f"SELECT '{token}_begin';")
     start = time.perf_counter()
-    status, raw = request(url + f'/api/conferences/{fixture["conferenceId"]}/sessions')
+    status, raw = request(url + path)
     elapsed = (time.perf_counter() - start) * 1000
     # The full read above is the response completion signal.
     server.client(db, 'SELECT 8675309;', 'm3-unrelated')
@@ -294,27 +289,50 @@ def replay(record):
     return re.sub(r'\$\d+', lambda placeholder: record['params'][placeholder[0]], record['sql'].strip().rstrip(';'))
 
 
-def measure(server, args, fixture, variant, build, report, ddl):
+def verify_transaction(statements, business_count):
+    sql = [row['sql'].upper().rstrip(';') for row in statements]
+    transaction = [statement for statement in sql if statement not in ('RESET ALL', 'DISCARD ALL')]
+    if (len(transaction) != business_count + 3
+            or transaction[:2] != ['BEGIN', 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ']
+            or transaction[-1] != 'COMMIT'
+            or len({row['pid'] for row in statements}) != 1):
+        raise RuntimeError('Expected one ordered repeatable-read transaction on one backend PID')
+
+
+def normalize_response(actual, route, legacy):
+    if legacy and route == 'sessions':
+        actual = dict(actual, data=sorted(actual['data'], key=lambda root: root['id']))
+    elif legacy and route in ('conferences', 'registrations', 'speakers'):
+        actual = sorted(actual, key=lambda root: root['id'])
+    return canonical(actual, legacy=legacy)
+
+
+def measure(server, args, fixture, variant, build, report, ddl, trials):
+    name, route = fixture['name'], fixture['route']
     template = server.fixture(ddl, fixture[variant], build)
     if build == 'legacy' or args.nest_image:
         server.verify_bridge(template)
-    expected = canonical(fixture['expected'])
-    roots = len(expected['data'])
-    for trial in range(1, args.cold_trials + 1):
+    expected = canonical_json(canonical(fixture['expected']))
+    roots = fixture['roots']
+    legacy = build == 'legacy'
+    for trial in range(1, trials + 1):
         db = server.create(template)
         server.admin(f"""ALTER DATABASE "{db}" SET log_statement = 'all'""")
         app = f'm3-{build}-{secrets.token_hex(7)}'
         since = datetime.now(timezone.utc).isoformat()
-        directory = args.out / f'{fixture["name"]}-{variant}-{build}-{trial}'
+        directory = args.out / f'{route}-{name}-{variant}-{build}-{trial}'
         directory.mkdir()
         with backend(server, build, db, app, args, directory) as url:
-            captures = [capture(server, url, db, app, fixture, directory, phase) for phase in ('cold', 'warm')]
+            captures = [capture(server, url, db, app, fixture['path'], directory, phase) for phase in ('cold', 'warm')]
         records = server.log(since, directory / 'sql.log')
         backend_log = (directory / 'backend.log').read_text()
-        metrics = [json.loads(line.partition(' ')[2]) for line in backend_log.splitlines()
+        metrics = [parse_json(line.partition(' ')[2]) for line in backend_log.splitlines()
                    if line.startswith('M3_GRAPH ')]
-        depth_reference = build == 'legacy' and fixture['name'] == 'chain-deep'
-        expected_depth_error = depth_reference and len(DEPTH_DIAGNOSTIC.findall(backend_log)) == len(captures)
+        depth_reference = legacy and route == 'sessions' and name == 'chain-deep'
+        expected_depth_error = depth_reference and len(SESSIONS_DEPTH_DIAGNOSTIC.findall(backend_log)) == len(captures)
+        if legacy and route in ('conferences', 'speakers') and name == 'chain-deep':
+            # Traversal order can encounter the legacy depth cap through either collection.
+            expected_depth_error = len(LIST_DEPTH_DIAGNOSTIC.findall(backend_log)) == len(captures)
         cold_body = captures[0][2]
         for index, (phase, status, raw, elapsed) in enumerate(captures):
             attributed = window(records, f'{app}_{phase}', app, db)
@@ -322,42 +340,46 @@ def measure(server, args, fixture, variant, build, report, ddl):
             for row in attributed:
                 target = business if re.match(r'^(SELECT|WITH RECURSIVE)\b', row['sql'], re.I) else housekeeping
                 target.append(row)
-            actual = json.loads(raw) if status == 200 else None
-            if build == 'legacy' and actual is not None:
-                actual['data'].sort(key=lambda root: root['id'])
-            normalized = canonical(actual, legacy=build == 'legacy')
-            matches = status == 200 and normalized == expected
+            actual = parse_json(raw) if status == fixture['status'] else None
+            normalized = normalize_response(actual, route, legacy) if actual is not None else None
+            normalized_json = canonical_json(normalized)
+            matches = status == fixture['status'] and normalized_json == expected
             depth_error = expected_depth_error and status == 500 and not raw
             replay_queries = [replay(row) for row in business]
             counts = server.client(db, '\n'.join(
                 f'SELECT count(*) FROM ({statement}) AS replay;' for statement in replay_queries), 'm3-replay')
             counts = [int(line) for line in counts.splitlines()]
-            summary = dict(fixture=fixture['name'], variant=variant, build=build, trial=trial, phase=phase,
-                           status=status, bytes=len(raw), elapsedMs=round(elapsed, 3), roots=roots,
+            summary = dict(route=route, path=fixture['path'], fixture=name, variant=variant, build=build, trial=trial,
+                           phase=phase, status=status, bytes=len(raw), elapsedMs=round(elapsed, 3), roots=roots,
                            match=matches, depthError=depth_error, businessSelects=len(business), rows=counts,
                            bodyDigest=sha256(raw).hexdigest(),
                            housekeeping=[row['sql'] for row in housekeeping],
                            pids=sorted({row['pid'] for row in attributed}))
             if matches:
-                summary['graphDigest'] = sha256(json.dumps(normalized, separators=(',', ':')).encode()).hexdigest()
+                summary['graphDigest'] = sha256(normalized_json.encode()).hexdigest()
             if index < len(metrics):
                 summary['graph'] = metrics[index]
             report.write(json.dumps(summary) + '\n')
             report.flush()
             print(f'{directory.name}/{phase}: HTTP {status}, {len(business)} SELECT, {len(raw)} bytes, match={matches}',
                   flush=True)
-            if not (depth_error if depth_reference else matches):
+            if not (depth_error if depth_reference else matches or depth_error):
                 raise RuntimeError(f'Concrete graph/status disagreement at {directory.name}/{phase}')
-            if build == 'nest':
+            if not legacy:
                 if raw != cold_body:
                     raise RuntimeError(f'Nest response changed after request history at {directory.name}/{phase}')
                 expected_rows = [roots, fixture['reachable']] if roots else [0]
-                if (counts != expected_rows or index >= len(metrics) or metrics[index]['rootRows'] != roots
-                        or metrics[index]['graphRows'] != fixture['reachable']
-                        or any(not re.match(r'^(BEGIN|COMMIT|SET TRANSACTION ISOLATION LEVEL REPEATABLE READ|RESET|DISCARD ALL)',
-                                            row['sql']) for row in housekeeping)):
-                    raise RuntimeError(f'Unexpected Nest SQL evidence at {directory.name}/{phase}')
-                if trial == 1 and phase == 'cold' and variant == 'forward' and fixture['name'] in ('chain-deep', 'dense'):
+                if counts != expected_rows:
+                    raise RuntimeError(f'Unexpected Nest SQL result rows at {directory.name}/{phase}')
+                verify_transaction(attributed, len(expected_rows))
+                if fixture['status'] == 404:
+                    valid_metrics = not metrics
+                else:
+                    valid_metrics = (len(metrics) == len(captures) and metrics[index]['rootRows'] == roots
+                                     and metrics[index]['graphRows'] == fixture['reachable'])
+                if not valid_metrics:
+                    raise RuntimeError(f'Unexpected Nest materializer evidence at {directory.name}/{phase}')
+                if trial == 1 and phase == 'cold' and variant == 'forward' and name in ('chain-deep', 'dense'):
                     for number, statement in enumerate(replay_queries, 1):
                         plan = server.client(db, f'EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {statement};', 'm3-plan')
                         (directory / f'plan-{number}.json').write_text(plan + '\n')
@@ -365,41 +387,98 @@ def measure(server, args, fixture, variant, build, report, ddl):
     server.drop(template)
 
 
+def verify_empty_conference_startup(server, args, fixture, ddl):
+    directory = args.out / 'legacy-empty-conferences-startup'
+    directory.mkdir()
+    db = server.fixture(ddl, fixture['forward'], 'legacy')
+    server.verify_bridge(db)
+    count = 'SELECT count(*) FROM public.conferences'
+    before = int(server.client(db, count))
+    with backend(server, 'legacy', db, f'm3-seed-{secrets.token_hex(7)}', args, directory) as url:
+        after = int(server.client(db, count))
+        status, raw = request(url + fixture['path'])
+    (directory / 'response.json').write_bytes(raw)
+    if before != 0 or after <= 0 or status != 200 or len(parse_json(raw)) != after:
+        raise RuntimeError('Legacy empty-conference startup exclusion could not be reproduced')
+    (directory / 'startup.json').write_text(json.dumps(dict(before=before, after=after, status=status)) + '\n')
+    server.drop(db)
+    print(f'Legacy startup changed empty conference roots from {before} to {after}', flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--legacy-image', required=True)
     parser.add_argument('--nest-image', help='Image containing the compiled Nest app and diagnostic preload in /m3')
-    parser.add_argument('--suite', choices=['sessions'], default='sessions')
-    parser.add_argument('--cold-trials', type=int, default=5)
+    parser.add_argument('--suite', choices=['sessions', 'all-lists', 'read-details', 'legacy-write-probes'], default='sessions')
+    parser.add_argument('--sessions-cold-trials', type=int)
+    parser.add_argument('--cold-trials', type=int)
+    parser.add_argument('--route', action='append', help='Restrict diagnostic runs to named routes')
     parser.add_argument('--warm-repeats', type=int, choices=[1], default=1)
     parser.add_argument('--case', action='append')
+    parser.add_argument('--variant', action='append', choices=['forward', 'reversed'])
     parser.add_argument('--build', action='append', choices=['legacy', 'nest'])
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     args.out = args.out.resolve()
-    if args.out.is_relative_to(Path.cwd().parent) or args.cold_trials < 1:
+    cold_trials = args.cold_trials if args.cold_trials is not None else (5 if args.suite == 'sessions' else 3)
+    sessions_trials = args.sessions_cold_trials if args.sessions_cold_trials is not None else (
+        cold_trials if args.suite == 'sessions' else 5)
+    if args.out.is_relative_to(Path.cwd().parent) or min(cold_trials, sessions_trials) < 1:
         parser.error('Use a new artifact directory outside Git and at least one trial')
     args.out.mkdir()
     if args.nest_image and run(['docker', 'run', '--rm', '--network', 'none', args.nest_image,
                                 'node', '--version']) != 'v24.22.3':
         parser.error('The Nest measurement image must use Node 24.22.3')
-    fixtures = json.loads(run(['node', 'dist-test/test/fixtures/graph-fixtures.js']))
     ddl = Path('../docs/specs/EXT-150/evidence/schema-only.sql').read_text()
     server = Server()
+    if args.suite == 'legacy-write-probes':
+        with server.configured():
+            run_probes(server, args, ddl, backend, request)
+        return
+    fixtures = parse_json(run(['node', 'dist-test/test/fixtures/graph-fixtures.js', args.suite]))
+    builds = args.build or (('nest',) if args.suite == 'read-details' else ('legacy', 'nest'))
+    cases = [fixture for fixture in fixtures if (not args.case or fixture['name'] in args.case)
+             and (not args.route or fixture['route'] in args.route)]
+    if not cases:
+        parser.error('No fixture matches the requested routes and cases')
+    if args.suite == 'all-lists':
+        # Verify newly ported selectors before the longer, previously approved sessions matrix.
+        cases.sort(key=lambda fixture: fixture['route'] == 'sessions')
+    by_case = {(fixture['route'], fixture['name']): fixture for fixture in cases}
+    schedule = []
+    for route, name in by_case:
+        trials = sessions_trials if route == 'sessions' else cold_trials
+        for variant in args.variant or ('forward', 'reversed'):
+            for build in builds:
+                excluded = build == 'legacy' and route == 'conferences' and name == 'roots-0'
+                schedule.append(dict(
+                    route=route, fixture=name, variant=variant, build=build, requested=trials,
+                    scheduled=0 if excluded else trials,
+                    limitation='Legacy startup inserts demo conferences' if excluded else None,
+                ))
+    (args.out / 'schedule.json').write_text(json.dumps(schedule, indent=2) + '\n')
     with server.configured(), (args.out / 'trials.jsonl').open('w') as report:
-        for fixture in fixtures:
-            if not args.case or fixture['name'] in args.case:
-                for variant in ('forward', 'reversed'):
-                    for build in args.build or ('legacy', 'nest'):
-                        measure(server, args, fixture, variant, build, report, ddl)
-    trial_rows = [json.loads(line) for line in (args.out / 'trials.jsonl').read_text().splitlines()]
-    for fixture in {row['fixture'] for row in trial_rows}:
-        digests = {row['graphDigest'] for row in trial_rows if row['fixture'] == fixture and row['match']}
+        for entry in schedule:
+            fixture = by_case[entry['route'], entry['fixture']]
+            if entry['scheduled']:
+                measure(server, args, fixture, entry['variant'], entry['build'], report, ddl, entry['scheduled'])
+            elif entry['variant'] == 'forward':
+                verify_empty_conference_startup(server, args, fixture, ddl)
+    trial_rows = [parse_json(line) for line in (args.out / 'trials.jsonl').read_text().splitlines()]
+    for entry in schedule:
+        pairs = [row for row in trial_rows if all(row[key] == entry[key] for key in ('route', 'fixture', 'build', 'variant'))]
+        for phase in ('cold', 'warm'):
+            if sum(row['phase'] == phase for row in pairs) != entry['scheduled']:
+                raise RuntimeError(f'Unexpected completed trial count for {entry}, {phase}')
+    for fixture in cases:
+        name, route = fixture['name'], fixture['route']
+        rows = [row for row in trial_rows if (row['route'], row['fixture']) == (route, name)]
+        digests = {row['graphDigest'] for row in rows if row['match']}
         if len(digests) > 1:
-            raise RuntimeError(f'Normalized complete HTTP responses diverged for {fixture}')
-        bodies = {row['bodyDigest'] for row in trial_rows if row['fixture'] == fixture and row['build'] == 'nest'}
+            raise RuntimeError(f'Normalized complete HTTP responses diverged for {route}/{name}')
+        bodies = {row['bodyDigest'] for row in rows if row['build'] == 'nest'}
         if len(bodies) > 1:
-            raise RuntimeError(f'Nest response bytes varied across histories or insertion orders for {fixture}')
+            raise RuntimeError(f'Nest response bytes varied across histories or insertion orders for {route}/{name}')
 
 
 if __name__ == '__main__':
