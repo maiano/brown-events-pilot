@@ -1,5 +1,36 @@
 # Development Log
 
+## EXT-150 — M6 Swagger and regression coverage
+
+I used OpenAPI 3.1 entity references so a navigation can point to a
+complete entity or contain an explicit null. Moving the union inside
+`items` kept collection nullability distinct. I checked the examples
+against real fixture responses because the same entity has different
+immediate and committed navigation states. The cold registration capture
+and the reassigned Session PUT were the useful cases for checking this.
+
+I ported the seven xUnit cases through the existing service methods.
+For the create case I checked the normalized SQL inputs at the database
+boundary and verified the committed row through a separate integration
+connection. The missing-update cases assert the controlled 404 contract.
+
+After independent review, I tied each committed Session root navigation
+to its FK while preserving nested cycle nulls and the immediate POST
+shape. I added Gregorian calendar checks to the emitted finite
+timestamp pattern. I restored the approved Swagger 12.1.2 pin and
+applied DTO allowlists to the generated components because that release
+lacks the decorator option.
+
+I verified both Swagger endpoints, replayed 348 successful responses
+and eight structured errors against the emitted schemas, and reran
+Prisma generation, the TypeScript build, 83 unit tests, 203 integration
+tests and seven comparator tests. The first corrected run timed out on
+the reversed deep-chain read. The unchanged case passed on a fresh
+fixture and in the full rerun. I verified database and temporary-role
+cleanup.
+
+[Detailed M6 evidence](specs/EXT-150/evidence/m6-swagger-regressions.md)
+
 ## EXT-150 — M5 Writes, validation and transactions
 
 I kept the approved body-ID rejection and the four discarded React

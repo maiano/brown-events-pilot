@@ -19,6 +19,7 @@
     "@nestjs/common": "12.4.0",
     "@nestjs/core": "12.4.0",
     "@nestjs/platform-express": "12.4.0",
+    "@nestjs/swagger": "12.1.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "class-transformer": "0.5.1",
@@ -28,8 +29,10 @@
     "rxjs": "7.8.2"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "13.1.0",
     "@types/node": "24.19.2",
     "@types/pg": "8.23.1",
+    "ajv": "8.20.0",
     "prisma": "7.10.1",
     "typescript": "6.0.3",
     "vite": "8.3.8",
