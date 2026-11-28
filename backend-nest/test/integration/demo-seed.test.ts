@@ -2,21 +2,11 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
-import type { Client } from 'pg';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { seedDemo } from '../../src/database/demo-seed.js';
 import { PrismaClient } from '../../src/generated/prisma/client.js';
+import { readDatabase, type Snapshot } from '../support/demo-snapshot.js';
 import { prepareTestRun } from '../support/test-database.js';
-
-type Row = { Id: number; [column: string]: unknown };
-type Snapshot = {
-  attendees: Row[];
-  conferences: Row[];
-  registrations: Row[];
-  rooms: Row[];
-  sessions: (Row & { ConferenceId: number; SpeakerId: number; RoomId: number })[];
-  speakers: Row[];
-};
 
 const expected: Snapshot = JSON.parse(await readFile('test/fixtures/legacy-demo-expected.json', 'utf8'));
 const empty: Snapshot = { attendees: [], conferences: [], registrations: [], rooms: [], sessions: [], speakers: [] };
@@ -31,25 +21,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await run?.dispose();
 });
-
-async function readDatabase(sql: Client): Promise<Snapshot> {
-  // Use an independent PostgreSQL connection and cast every timestamp before materialization.
-  const { rows: [snapshot] } = await sql.query<Snapshot>(`
-    SELECT
-      ARRAY(SELECT to_jsonb(a) FROM public.attendees a ORDER BY a."Id") AS attendees,
-      ARRAY(SELECT to_jsonb(c) || jsonb_build_object(
-        'StartDate', c."StartDate"::text, 'EndDate', c."EndDate"::text
-      ) FROM public.conferences c ORDER BY c."Id") AS conferences,
-      ARRAY(SELECT to_jsonb(r) || jsonb_build_object('RegisteredAt', r."RegisteredAt"::text)
-        FROM public.registrations r ORDER BY r."Id") AS registrations,
-      ARRAY(SELECT to_jsonb(r) FROM public.rooms r ORDER BY r."Id") AS rooms,
-      ARRAY(SELECT to_jsonb(s) || jsonb_build_object(
-        'StartTime', s."StartTime"::text, 'EndTime', s."EndTime"::text
-      ) FROM public.sessions s ORDER BY s."Id") AS sessions,
-      ARRAY(SELECT to_jsonb(s) FROM public.speakers s ORDER BY s."Id") AS speakers
-  `);
-  return snapshot;
-}
 
 function expectDemo(snapshot: Snapshot, offsets = { conferences: 0, rooms: 0, sessions: 0, speakers: 0 }) {
   expect(Object.fromEntries(Object.entries(snapshot).map(([table, rows]) => [table, rows.length])))

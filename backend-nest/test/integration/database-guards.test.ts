@@ -36,6 +36,7 @@ function expectNoMutation() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.stubEnv('CI_POSTGRES_CONTAINER_ID', undefined);
   vi.stubEnv('DATABASE_URL', `${baseUrl}/${provisioning}`);
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
   spawn.mockImplementation((_, args: string[]) => {
@@ -59,6 +60,30 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+});
+
+it.each(['healthy', 'starting'])('checks the CI service ID, label and %s state before allowing access', async (health) => {
+  vi.stubEnv('CI_POSTGRES_CONTAINER_ID', containerId);
+  vi.stubEnv('DATABASE_URL', 'postgresql://fixture:placeholder@127.0.0.1:55433/ext150_m7_ci');
+  const docker = spawn.getMockImplementation()!;
+  spawn.mockImplementation((command, args: string[]) => {
+    if (args[0] === 'inspect') return result([
+      containerId, 'postgres:14.24', 'true', 'standalone', '{"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"55433"}]}',
+      '[{"Type":"volume","Name":"test-volume","Destination":"/var/lib/postgresql/data"}]',
+      'ext150-ci-postgres', health,
+    ].join('|'));
+    if (args[0] === 'port') return result('127.0.0.1:55433');
+    return docker(command, args);
+  });
+  if (health === 'healthy') {
+    await prepareTestRun();
+    expect(connect).toHaveBeenCalledWith('ext150_m7_ci');
+  } else {
+    await expect(prepareTestRun()).rejects.toThrow('requires the exact healthy PostgreSQL service');
+    expect(connect).not.toHaveBeenCalled();
+  }
+  expect(spawn.mock.calls[0]?.[1].at(-1)).toBe(containerId);
+  expectNoMutation();
 });
 
 it.each(['ext150_target', 'ext150_migration_dev', 'ext150_m2b_timestamps'])(

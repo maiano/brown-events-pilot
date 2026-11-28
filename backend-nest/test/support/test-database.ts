@@ -5,9 +5,11 @@ import { Client } from 'pg';
 const container = 'ext150-m2-pg';
 const host = '127.0.0.1';
 const publishedPort = 55432;
+const ciPublishedPort = 55433;
 const serverPort = 5432;
 const socketPath = '/var/run/postgresql';
 const provisioningDatabase = 'ext150_m2c_test';
+const ciDatabase = 'ext150_m7_ci';
 const version = '140024';
 export const initialMigration = '20261124212457_init';
 
@@ -34,24 +36,28 @@ function run(command: string, args: string[], action: string, options?: { input?
   return result.stdout;
 }
 
-function verifiedContainer() {
+function verifiedContainer(service: string, port: number, ci: boolean) {
   // Inspect only the fields needed for isolation. Container environment can contain credentials.
   const fields = [
     '{{.Id}}', '{{.Config.Image}}', '{{.State.Running}}',
     '{{if index .Config.Labels "com.docker.compose.project"}}compose{{else}}standalone{{end}}',
     '{{json .HostConfig.PortBindings}}', '{{json .Mounts}}',
-  ].join('|');
-  const inspect = run('docker', ['inspect', '--type=container', '--format', fields, container], 'Inspect PostgreSQL test container');
-  const [id, image, running, project, ports, mounts] = inspect.trim().split('|');
+  ];
+  if (ci) fields.push('{{index .Config.Labels "brownevents.test-purpose"}}', '{{.State.Health.Status}}');
+  const inspect = run('docker', ['inspect', '--type=container', '--format', fields.join('|'), service], 'Inspect PostgreSQL test container');
+  const [id, image, running, project, ports, mounts, purpose, health] = inspect.trim().split('|');
   const [dataMount, ...otherMounts]: Array<{ Type: string; Destination: string; Name: string }> = JSON.parse(mounts);
-  const expectedPorts = `{"5432/tcp":[{"HostIp":"${host}","HostPort":"${publishedPort}"}]}`;
+  const expectedPorts = `{"5432/tcp":[{"HostIp":"${host}","HostPort":"${port}"}]}`;
   if (!/^[0-9a-f]{64}$/.test(id) || image !== 'postgres:14.24' || running !== 'true' ||
       project !== 'standalone' || ports !== expectedPorts || dataMount?.Type !== 'volume' ||
       dataMount.Destination !== '/var/lib/postgresql/data' || !dataMount.Name || otherMounts.length !== 0) {
     throw new Error('Database tests require the dedicated PostgreSQL 14.24 container and its loopback binding');
   }
+  if (ci && (id !== service || purpose !== 'ext150-ci-postgres' || health !== 'healthy')) {
+    throw new Error('CI requires the exact healthy PostgreSQL service with the disposable-test label');
+  }
   const published = run('docker', ['port', id, `${serverPort}/tcp`], 'Verify the published PostgreSQL port');
-  if (published.trim() !== `${host}:${publishedPort}`) throw new Error('Unexpected published PostgreSQL port');
+  if (published.trim() !== `${host}:${port}`) throw new Error('Unexpected published PostgreSQL port');
 
   const volumeUsers = run('docker', ['ps', '-aq', '--no-trunc', '--filter', `volume=${dataMount.Name}`], 'Verify the disposable PostgreSQL volume');
   if (volumeUsers.trim() !== id) throw new Error('The test volume must belong exclusively to the dedicated container');
@@ -67,15 +73,15 @@ function verifiedContainer() {
   return { id, identity: { system, started, version } };
 }
 
-function provisioningUrl(): URL {
+function provisioningUrl(port: number, database: string): URL {
   const url = URL.parse(process.env.DATABASE_URL ?? '');
   if (!url || !['postgresql:', 'postgres:'].includes(url.protocol) ||
-      url.hostname !== host || url.port !== String(publishedPort) ||
+      url.hostname !== host || url.port !== String(port) ||
       !url.username || !url.password || !['', '?schema=public'].includes(url.search) || url.hash) {
-    throw new Error('Provide a verified test DATABASE_URL endpoint on 127.0.0.1:55432');
+    throw new Error(`Provide a verified test DATABASE_URL endpoint on ${host}:${port}`);
   }
-  if (url.pathname !== `/${provisioningDatabase}`) {
-    throw new Error('DATABASE_URL must name the test provisioning database ext150_m2c_test');
+  if (url.pathname !== `/${database}`) {
+    throw new Error(`DATABASE_URL must name the test provisioning database ${database}`);
   }
   try {
     decodeURIComponent(url.username);
@@ -97,8 +103,14 @@ async function databaseRecord(sql: Client, database: string) {
 }
 
 export async function prepareTestRun() {
-  const url = provisioningUrl();
-  const { id, identity } = verifiedContainer();
+  const ciService = process.env.CI_POSTGRES_CONTAINER_ID;
+  if (ciService !== undefined && !/^[0-9a-f]{64}$/.test(ciService)) {
+    throw new Error('CI_POSTGRES_CONTAINER_ID must be the full PostgreSQL service ID');
+  }
+  const provisioner = ciService ? ciDatabase : provisioningDatabase;
+  const port = ciService ? ciPublishedPort : publishedPort;
+  const url = provisioningUrl(port, provisioner);
+  const { id, identity } = verifiedContainer(ciService ?? container, port, ciService !== undefined);
   const runId = randomUUID().replaceAll('-', '');
   const created = new Map<string, { oid: string; sql?: Client }>();
 
@@ -138,7 +150,7 @@ export async function prepareTestRun() {
     }
   }
 
-  const entry = await connect(provisioningDatabase);
+  const entry = await connect(provisioner);
   await entry.end();
   console.info(`M2 PostgreSQL verified: cluster ${identity.system}, postmaster ${identity.started}, run ${runId}`);
 
@@ -146,7 +158,7 @@ export async function prepareTestRun() {
     async create(scenario: Scenario, setup: 'migrated' | 'empty' = 'migrated') {
       if (!scenarios.includes(scenario)) throw new Error('Unknown disposable database scenario');
       const database = `ext150_m2_${scenario}_${randomUUID().replaceAll('-', '')}`;
-      const provisioning = await connect(provisioningDatabase);
+      const provisioning = await connect(provisioner);
       try {
         await provisioning.query(`CREATE DATABASE "${database}" TEMPLATE template0`);
         const record = await databaseRecord(provisioning, database);
@@ -201,7 +213,7 @@ export async function prepareTestRun() {
     async dispose() {
       if (created.size === 0) return;
       await Promise.all([...created.values()].map(({ sql }) => sql?.end()));
-      const provisioning = await connect(provisioningDatabase);
+      const provisioning = await connect(provisioner);
       try {
         for (const [database, { oid }] of created) {
           const record = await databaseRecord(provisioning, database);

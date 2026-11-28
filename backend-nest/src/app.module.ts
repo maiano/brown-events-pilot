@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { Controller, Get, Module, type INestApplication, type OnModuleInit } from '@nestjs/common';
+import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { APP_FILTER, HttpAdapterHost, NestFactory } from '@nestjs/core';
 import { HttpErrorFilter, normalizeAdapterError } from './common/http-error.filter.js';
 import { validateParsedWriteBody, validateWriteBodyHeaders, WriteValidationPipe } from './common/request-validation.js';
@@ -35,10 +36,11 @@ interface ExpressApplication extends INestApplication {
   useBodyParser(type: 'urlencoded', options: { extended: boolean }): void;
 }
 
-export async function createApp() {
+export async function createApp(cors?: CorsOptions) {
   const app = await NestFactory.create<ExpressApplication>(AppModule, {
     abortOnError: false, bodyParser: false, rawBody: true,
   });
+  if (cors) app.enableCors(cors);
   app.use(validateWriteBodyHeaders);
   app.useBodyParser('json', { strict: false });
   app.useBodyParser('urlencoded', { extended: true });

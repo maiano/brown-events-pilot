@@ -1,5 +1,41 @@
 # Development Log
 
+## EXT-150 — M7 Docker, CI and React integration
+
+I switched the default Compose backend to the pinned NestJS runtime and put
+Prisma migration and the explicit M2 seed in an ordered one-shot service. I
+kept the demo volume separate from the legacy and retained M2 volumes. I used
+an origin allowlist before body parsing so browser clients receive the
+existing structured errors. I replaced the backend CI job with the pinned
+Node toolchain and PostgreSQL identity checks, retaining fixture ownership and
+cleanup safeguards.
+
+I found that npm retained the Prisma CLI through optional peers with
+`--omit=dev` alone. The production install now excludes that chain and keeps
+the generated client, adapter and Swagger assets. The local CI-equivalent
+run passed 83 unit and 205 integration tests and cleaned up all 94 fixtures.
+Six Docker deployment cases passed, including both preparation failures
+and repeat startup on the same volume. The frontend build and the isolated
+legacy smoke passed. I observed both unchanged React
+registration forms in Chromium, including both modal session values, both
+409 displays and the UTC and New York calendar checks. The run confirmed
+that the persisted timestamp stays exact while Chromium adjusts a skipped
+local DST hour. The frontend still uses browser loopback and modal results
+appear after reload.
+
+I removed the M7 containers and networks and kept the volumes. The approved
+M6 commit is the recovery checkpoint. I left M7 uncommitted for
+independent review and human approval. The remote GitHub jobs are pending M8.
+[Deployment evidence](specs/EXT-150/evidence/m7-deployment.md)
+
+### Review corrections
+
+I replaced the pasteable CI commands with a strict Bash runbook that captures the new container ID, verifies its health and database identity, and removes only that container on exit. I replaced the table-existence check with a read-only comparison of the approved M2 application catalog through the API's Prisma client. I documented stop-and-up as the supported Compose recovery and exercised failure, recovery, and seeded and populated restarts. I added ownership checks and teardown for deployment-test image tags, override directories, and runtime containers while retaining database volumes.
+
+The independent review reproduced the unsafe shell continuation, startup on a drifted schema, and direct restart after failed preparation. The historical conference-list 500 still lacks an identified exception. The corrected startup probe verifies the schema at boot. Direct restart still bypasses preparation ordering, so recovery uses the documented stop-and-up procedure.
+
+I verified all six runbook cases, a real Docker name collision, and all 21 deployment cases. The fresh and browser-populated demos served their first business request and retained rows, links, and sequence state through supported recovery. Chromium repeated both registration flows and the timezone checks. I ran 83 unit, 211 unique integration, and seven Python tests. One unchanged M4 read hit its existing timeout in the full run and passed on a fresh guarded fixture. I found no regression in the isolated rerun.
+
 ## EXT-150 — M6 Swagger and regression coverage
 
 I used OpenAPI 3.1 entity references so a navigation can point to a
