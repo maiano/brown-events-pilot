@@ -1,5 +1,34 @@
 # Development Log
 
+## EXT-150 — M8 Gate A verification and PR preparation
+
+I started from the human-approved M7 checkpoint and used a clean independent
+checkout to compare it with current GitHub main. I matched the spec, decisions
+and migration checksum to their approved baselines. I traced the deviation
+matrix to the underlying HTTP tests, PostgreSQL readbacks and browser captures.
+The graph loader changed after M4 to serve transactional write projections,
+so I included a focused final-runtime SQL check.
+
+I carried forward the human decisions on deep graphs, the immediate registration
+shape and stored timestamps. I also checked the review corrections for
+disposable database identity and startup schema readiness. I updated the
+repository instructions for NestJS, the guarded CI sequence and safe legacy
+and populated-database runs.
+
+I verified 83 unit tests, 211 database and guard integration tests, seven
+graph comparator tests, and the frontend production build. Fresh Compose
+matched the complete seed and migration ledger, and 36 final-runtime HTTP
+reads matched the graph oracle with the approved SQL ceilings. I reused the
+M7 browser journeys and failure and recovery evidence, then checked one
+mixed-case badge with Chrome after the sandboxed launch aborted. The
+branch-wide whitespace check still flags two archived PostgreSQL
+captures. I kept the original capture formatting. Bounded SQL still leaves
+payload and encoding growth, remote browser routing still needs frontend work,
+and any populated adoption needs its own verified cutover and rollback.
+
+Remote CI, independent M8 review and human approval remain pending.
+[Gate A evidence](specs/EXT-150/evidence/m8-verification.md)
+
 ## EXT-150 — M7 Docker, CI and React integration
 
 I switched the default Compose backend to the pinned NestJS runtime and put
