@@ -1,5 +1,192 @@
 # Development Log
 
+## EXT-150 — M8 Gate A verification and PR preparation
+
+I started from the human-approved M7 checkpoint and used a clean independent
+checkout to compare it with current GitHub main. I matched the spec, decisions
+and migration checksum to their approved baselines. I traced the deviation
+matrix to the underlying HTTP tests, PostgreSQL readbacks and browser captures.
+The graph loader changed after M4 to serve transactional write projections,
+so I included a focused final-runtime SQL check.
+
+I carried forward the human decisions on deep graphs, the immediate registration
+shape and stored timestamps. I also checked the review corrections for
+disposable database identity and startup schema readiness. I updated the
+repository instructions for NestJS, the guarded CI sequence and safe legacy
+and populated-database runs.
+
+I verified 83 unit tests, 211 database and guard integration tests, seven
+graph comparator tests, and the frontend production build. Fresh Compose
+matched the complete seed and migration ledger, and 36 final-runtime HTTP
+reads matched the graph oracle with the approved SQL ceilings. I reused the
+M7 browser journeys and failure and recovery evidence, then checked one
+mixed-case badge with Chrome after the sandboxed launch aborted. The
+branch-wide whitespace check still flags two archived PostgreSQL
+captures. I kept the original capture formatting. Bounded SQL still leaves
+payload and encoding growth, remote browser routing still needs frontend work,
+and any populated adoption needs its own verified cutover and rollback.
+
+Remote CI, independent M8 review and human approval remain pending.
+[Gate A evidence](specs/EXT-150/evidence/m8-verification.md)
+
+## EXT-150 — M7 Docker, CI and React integration
+
+I switched the default Compose backend to the pinned NestJS runtime and put
+Prisma migration and the explicit M2 seed in an ordered one-shot service. I
+kept the demo volume separate from the legacy and retained M2 volumes. I used
+an origin allowlist before body parsing so browser clients receive the
+existing structured errors. I replaced the backend CI job with the pinned
+Node toolchain and PostgreSQL identity checks, retaining fixture ownership and
+cleanup safeguards.
+
+I found that npm retained the Prisma CLI through optional peers with
+`--omit=dev` alone. The production install now excludes that chain and keeps
+the generated client, adapter and Swagger assets. The local CI-equivalent
+run passed 83 unit and 205 integration tests and cleaned up all 94 fixtures.
+Six Docker deployment cases passed, including both preparation failures
+and repeat startup on the same volume. The frontend build and the isolated
+legacy smoke passed. I observed both unchanged React
+registration forms in Chromium, including both modal session values, both
+409 displays and the UTC and New York calendar checks. The run confirmed
+that the persisted timestamp stays exact while Chromium adjusts a skipped
+local DST hour. The frontend still uses browser loopback and modal results
+appear after reload.
+
+I removed the M7 containers and networks and kept the volumes. The approved
+M6 commit is the recovery checkpoint. I left M7 uncommitted for
+independent review and human approval. The remote GitHub jobs are pending M8.
+[Deployment evidence](specs/EXT-150/evidence/m7-deployment.md)
+
+### Review corrections
+
+I replaced the pasteable CI commands with a strict Bash runbook that captures the new container ID, verifies its health and database identity, and removes only that container on exit. I replaced the table-existence check with a read-only comparison of the approved M2 application catalog through the API's Prisma client. I documented stop-and-up as the supported Compose recovery and exercised failure, recovery, and seeded and populated restarts. I added ownership checks and teardown for deployment-test image tags, override directories, and runtime containers while retaining database volumes.
+
+The independent review reproduced the unsafe shell continuation, startup on a drifted schema, and direct restart after failed preparation. The historical conference-list 500 still lacks an identified exception. The corrected startup probe verifies the schema at boot. Direct restart still bypasses preparation ordering, so recovery uses the documented stop-and-up procedure.
+
+I verified all six runbook cases, a real Docker name collision, and all 21 deployment cases. The fresh and browser-populated demos served their first business request and retained rows, links, and sequence state through supported recovery. Chromium repeated both registration flows and the timezone checks. I ran 83 unit, 211 unique integration, and seven Python tests. One unchanged M4 read hit its existing timeout in the full run and passed on a fresh guarded fixture. I found no regression in the isolated rerun.
+
+## EXT-150 — M6 Swagger and regression coverage
+
+I used OpenAPI 3.1 entity references so a navigation can point to a
+complete entity or contain an explicit null. Moving the union inside
+`items` kept collection nullability distinct. I checked the examples
+against real fixture responses because the same entity has different
+immediate and committed navigation states. The cold registration capture
+and the reassigned Session PUT were the useful cases for checking this.
+
+I ported the seven xUnit cases through the existing service methods.
+For the create case I checked the normalized SQL inputs at the database
+boundary and verified the committed row through a separate integration
+connection. The missing-update cases assert the controlled 404 contract.
+
+After independent review, I tied each committed Session root navigation
+to its FK while preserving nested cycle nulls and the immediate POST
+shape. I added Gregorian calendar checks to the emitted finite
+timestamp pattern. I restored the approved Swagger 12.1.2 pin and
+applied DTO allowlists to the generated components because that release
+lacks the decorator option.
+
+I verified both Swagger endpoints, replayed 348 successful responses
+and eight structured errors against the emitted schemas, and reran
+Prisma generation, the TypeScript build, 83 unit tests, 203 integration
+tests and seven comparator tests. The first corrected run timed out on
+the reversed deep-chain read. The unchanged case passed on a fresh
+fixture and in the full rerun. I verified database and temporary-role
+cleanup.
+
+[Detailed M6 evidence](specs/EXT-150/evidence/m6-swagger-regressions.md)
+
+## EXT-150 — M5 Writes, validation and transactions
+
+I kept the approved body-ID rejection and the four discarded React
+registration fields. I reused the graph encoder and timestamp projections
+for all six writes. The READ COMMITTED registration transaction uses the
+database constraints and a separate exact-email lookup to resolve races.
+
+After independent review, I moved error handling to a global Nest filter
+and normalized Express parser errors before Nest could expose its default
+diagnostics. I preserved the field-level error for malformed IDs on matched
+routes and tested the structured 404 on unmatched methods. I validated
+Unicode before persistence and used PostgreSQL snapshots to verify that
+rejections leave all six business tables unchanged.
+
+I bounded the timeout and cancellation test waits and made cleanup run
+even if the HTTP request fails. Both cases again rolled back in PostgreSQL
+before readback, and each retry created one registration pair. I ran
+180 integration tests, 76 unit tests, seven comparator tests and all 24
+list query checks successfully. I verified cleanup of all 91 databases
+from the serial run. Large connected graphs retain the response-size
+cost recorded in M4.
+
+[Detailed M5 evidence](specs/EXT-150/evidence/m5-writes.md)
+
+## EXT-150 — M4 Remaining reads
+
+I added the five remaining GET routes with fixed root selectors and reused
+M3's reachability query, materializer, and active-path encoder. I kept
+conference registrations in the Conferences controller and delegated the
+read to Registrations. Each selector determines the top-level rows while
+the graph follows every reachable relationship.
+
+I hardened the Python comparator and added the tracked legacy write probe
+suite. An initial probe and integration run overlapped at the database
+inventory check, so I serialized the remaining runs. On the deep
+conference fixture, insertion order changed the branch where the legacy
+serializer hit its depth limit. I corrected the diagnostic matcher and
+retained the valid benchmark pairs.
+
+The HTTP tests passed for all six routes. I verified that changing route
+order left the responses byte-equivalent and that committing a terminal
+session's new speaker link made a previously separate component visible on
+the next request. The final serial run passed 121 integration tests and
+verified fixture cleanup. The 76 unit tests and seven comparator tests
+also passed.
+
+Independent review found that Express rejected malformed path encoding
+before the ID pipe. The HTTP boundary now returns the same field-level
+error for those requests. The route-order test describes separate Nest
+listeners with different request histories.
+
+The completed matrix included 170 Nest and 164 legacy cold/warm pairs. All 340 Nest exchanges met the SQL ceiling: one business SELECT for empty roots and two for populated roots. Legacy startup seeding made six empty-conference baseline pairs incomparable, so I excluded them.
+
+[Detailed M4 evidence](specs/EXT-150/evidence/m4-list-queries.md)
+
+## EXT-150 — M3: Graph compatibility and bounded SQL
+
+I implemented the first NestJS business endpoint, `GET /api/conferences/{id}/sessions`, using recursive SQL for reachability and an iterative JSON encoder for cycle handling.
+
+The legacy write probes revealed that registration POST responses depend on EF Core tracking history. We agreed to preserve the cold-response shape and keep the new registration's root `conference` null.
+
+Another difference appeared in deep graphs: the legacy serializer failed at depth 32, while Nest returned the complete graph. We accepted this as a legacy limitation and used an independent fixture oracle to verify deeper responses.
+
+During SQL measurement, I found that our log parser missed multiline SELECT statements. I fixed the parser and verified the results against raw PostgreSQL logs.
+
+The final 160 cold and 160 warm trials confirmed one business SELECT for empty lists and two for nonempty lists. Graph comparisons passed, including cycles, inverse relationships and cross-conference data.
+
+The main tradeoff is response size: the 50-session fixture produced 8.33 MB of JSON. Bounded SQL does not mean bounded serialization or memory cost.
+
+M3 passed independent review and was approved for commit. The remaining benchmark comparator and reproduction issues are tracked for M4; resource and concurrency risks remain under TD-005.
+
+[Detailed M3 evidence](specs/EXT-150/evidence/m3-graph-gate.md)
+
+## EXT-150 — M2: Database foundation
+
+I completed the PostgreSQL foundation for the NestJS migration. I used a separate disposable PostgreSQL 14.24 container to avoid touching the existing development database.
+
+**Schema.** Prisma initially generated `SERIAL` columns instead of the legacy `IDENTITY` columns. I adjusted the migration SQL and compared the deployed catalogs. All six tables match the legacy schema, apart from the two approved uniqueness constraints.
+
+**Timestamps.** Prisma's regular `DateTime` conversion loses microseconds. I used parameterized SQL with `timestamp::text` to preserve the stored values. Tests confirmed six-digit precision and safe handling of historical infinity values.
+
+**Demo seed.** I moved the legacy seed into a standalone command. It preserves the original data and relationships, handles concurrent runs, and rolls back completely on failure.
+
+**Legacy adoption.** I also tested migration of a populated legacy database. Compatible data survived unchanged; schema drift, duplicates and unsupported timestamps correctly blocked adoption. Fresh deployment remains the primary path.
+
+**Review.** Independent review uncovered unsafe database test isolation. I replaced fixed database targets with per-run disposable databases and verified the actual PostgreSQL server identity before writes and cleanup. After these fixes, all 74 unit and 55 integration tests passed.
+
+M2 passed independent review and is ready to commit. Next is M3: reproducing the legacy response graph with bounded SQL queries.
+
+[Detailed M2 evidence](specs/EXT-150/evidence/m2-schema-and-seed.md)
+
 ## BEVN-101 — Sessions endpoint performance investigation
 
 **Date:** 2026-11-20

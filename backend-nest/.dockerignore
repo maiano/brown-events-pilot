@@ -1,0 +1,22 @@
+# Only build inputs enter the context. Generated code is built inside the image.
+**
+!.node-version
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!prisma.config.ts
+!prisma/
+!prisma/schema.prisma
+!prisma/migrations/
+!prisma/migrations/*/
+!prisma/migrations/*/migration.sql
+!prisma/migrations/migration_lock.toml
+!src/
+!src/**/
+!src/**/*.ts
+src/generated/
+**/.env*
+**/*.local.ts
+**/*.secret.ts
+**/*.secrets.ts

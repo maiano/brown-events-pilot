@@ -5,9 +5,9 @@
 
 Complete the BrownEvents AI Native pilot, Track B, using Codex CLI.
 
-We are migrating a legacy ASP.NET Core 6 + EF Core 6 backend
-to NestJS + Prisma + PostgreSQL while preserving the React/Vite
-frontend and existing API contract.
+The application runs on NestJS, Prisma and PostgreSQL and preserves the
+React/Vite frontend and the approved API contract. The legacy ASP.NET Core 6
+and EF Core 6 implementation remains available for comparison.
 
 The assignment is defined at:
 <https://github.com/rolling-scopes-school/ai-native/blob/main/test-task/README.md>
@@ -17,13 +17,12 @@ and Definition of Done.
 
 ## Repository Map
 
-- backend/ — existing ASP.NET Core 6 API and xUnit tests
+- backend-nest/ — active NestJS API, Prisma schema and migrations, and Vitest suites
+- backend/ — tracked, read-only legacy ASP.NET Core 6 API and xUnit reference
 - frontend/ — React 18 + Vite application
-- docker-compose.yml — existing full application stack
-- .gitlab-ci.yml — legacy CI; remove only during EXT-110
-- backend-nest/ — future NestJS application; create in EXT-150
+- docker-compose.yml — local demo stack with PostgreSQL, preparation, NestJS and nginx
 - docs/ — task documentation and devlog, created as needed
-- .github/ — PR template and future GitHub Actions CI
+- .github/ — PR template and GitHub Actions Backend and Frontend jobs
 
 ## Task Workflow
 
@@ -65,27 +64,39 @@ For EXT-150, BEVN-202, BEVN-203 and BEVN-205:
 - Review the plan before implementation begins.
 - Commit spec and plan in the same task branch as the code.
 
-## Existing Application
+## Run and Verify
 
-Baseline start:
-  docker compose up --build -d
-
-Baseline inspection:
-  docker compose ps
-  docker compose logs --tail=100 backend
-
-Frontend:
-  cd frontend && npm ci && npm run build
+- Use the Docker Compose plugin and the [README demo runbook](README.md#start-the-local-demo).
+  For a fresh run, verify the project name, ports and volume are unused.
+  Run `docker compose -p <project> config --quiet` and
+  `docker compose -p <project> up --build -d --wait`. Inspect `ps -a`,
+  verify `prepare` exited 0, then check health and the first business request.
+  Follow the README recovery sequence if preparation fails.
+- In `backend-nest/`, use the Node version in `.node-version` and run
+  `npm ci && npm run prisma:generate && npm run build && npm run test:unit`.
+  For database integration, use `bash backend-nest/scripts/local-ci.sh`
+  from the root with loopback port 55433 free. Keep its database identity
+  guard in place before migration and fixture operations.
+- In `frontend/`, run `npm ci && npm run build`. GitHub Actions runs Backend
+  with the pinned Node version and an isolated PostgreSQL 14 service, and
+  Frontend with Node 22. Both jobs run on pull requests and pushes to main.
 
 Do not invent root-level npm, pnpm, lint or test scripts.
 Inspect package.json and project files before using commands.
 
 ## Migration Rules
 
-- Before EXT-150, preserve the existing .NET backend.
-- Modify backend/ only when the active task requires it.
-- During EXT-150, implement NestJS + Prisma, not TypeORM.
-- Preserve API routes, methods, status codes and response shapes.
+- Keep `backend/` as a read-only reference. For optional legacy runs, follow
+  the [isolated legacy runbook](README.md#run-the-legacy-reference-on-an-isolated-database)
+  and use a separate database, volume and HTTP port.
+- Use reviewed Prisma migrations. The demo preparation service runs
+  `npm run db:deploy` and `npm run seed:demo` on its isolated demo database.
+- For an existing populated database, use the
+  [adoption runbook](README.md#populated-deployment-adoption-and-recovery).
+  Verify database identity, inventory read-only, back up and rehearse on a
+  restored clone. Obtain approval for reconciliation, migration baseline and
+  cutover. Reserve demo seeding for isolated demo and test targets.
+- Preserve API routes, methods, and approved status codes and response shapes.
 - Preserve demo seeding, Swagger and frontend compatibility.
 - Fix documented defects rather than copying them.
 - Add tests for meaningful behavior and failure paths.

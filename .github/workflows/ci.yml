@@ -13,32 +13,58 @@ jobs:
     name: Backend
     runs-on: ubuntu-22.04
     timeout-minutes: 15
+    env:
+      npm_config_update_notifier: 'false'
+
+    defaults:
+      run:
+        working-directory: backend-nest
+
+    services:
+      postgres:
+        image: postgres:14.24
+        env:
+          POSTGRES_DB: ext150_m7_ci
+          POSTGRES_USER: brown_ci
+          POSTGRES_PASSWORD: ci_only
+        ports:
+          - 127.0.0.1:55433:5432
+        options: >-
+          --label brownevents.test-purpose=ext150-ci-postgres
+          --health-cmd "pg_isready -h 127.0.0.1 -U brown_ci -d ext150_m7_ci"
+          --health-interval 2s --health-timeout 5s --health-retries 15
 
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-node@v6
         with:
-          dotnet-version: '6.0.428'
+          node-version-file: backend-nest/.node-version
+          cache: npm
+          cache-dependency-path: backend-nest/package-lock.json
 
-      - name: Select the .NET 6 SDK
-        run: |
-          echo '{"sdk":{"version":"6.0.428","rollForward":"disable"}}' > global.json
-          dotnet --version
+      - name: Install
+        run: npm ci
 
-      - name: Restore
-        run: dotnet restore backend/BrownEvents.sln
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
 
       - name: Build
-        run: dotnet build backend/BrownEvents.sln --no-restore -c Release
+        run: npm run build
 
       - name: Unit tests
-        run: >-
-          dotnet test backend/BrownEvents.Tests/BrownEvents.Tests.csproj
-          -c Release --no-build --no-restore
-          --logger "console;verbosity=normal"
+        run: npm run test:unit
+
+      - name: Verify and migrate the CI database, then run integration tests
+        env:
+          CI_POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+          DATABASE_URL: postgresql://brown_ci:ci_only@127.0.0.1:55433/ext150_m7_ci
+        run: |
+          node --input-type=module -e 'import { prepareTestRun } from "./dist-test/test/support/test-database.js"; await prepareTestRun()'
+          npm run db:deploy
+          npm run test:integration -- --no-file-parallelism
 
   frontend:
     name: Frontend

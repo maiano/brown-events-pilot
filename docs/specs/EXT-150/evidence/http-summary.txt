@@ -1,0 +1,153 @@
+swagger-ui 200 4750 3150aca32b
+swagger-document 200 82568 bdb7c69e6a
+seed-warm-conferences 200 337520 8a78fe85a9
+  root ids [1, 2, 3]
+  top {'id': 1, 'title': '.NET Summit 2024', 'status': 'COMPLETED', 'startDate': '2024-10-14T00:00:00', 'endDate': '2024-10-16T00:00:00'}
+  nav {'sessions': 'array[3], IDs [1, 2, 3]', 'registrations': 'array[0], IDs []'}
+  graph {'registrations-null-items': 0, 'session-conference-1': 244, 'session-conference-2': 143, 'session-conference-3': 162, 'sessions-null-items': 1214}
+seed-warm-sessions 200 299285 3c08374d47
+  envelope
+  root ids [1, 2, 3]
+  top {'id': 1, 'conferenceId': 1, 'speakerId': 1, 'roomId': 1, 'title': 'EF Core Performance Deep Dive', 'capacity': 300, 'startTime': '2024-10-14T10:00:00', 'endTime': '2024-10-14T11:00:00'}
+  nav {'conference': {'id': 1}, 'speaker': {'id': 1}, 'room': {'id': 1}}
+  graph {'registrations-null-items': 0, 'session-conference-1': 133, 'session-conference-2': 159, 'session-conference-3': 126, 'sessions-null-items': 1215}
+seed-cold-conferences 200 337520 1f5a1469e5
+  root ids [1, 2, 3]
+  top {'id': 1, 'title': '.NET Summit 2024', 'status': 'COMPLETED', 'startDate': '2024-10-14T00:00:00', 'endDate': '2024-10-16T00:00:00'}
+  nav {'sessions': 'array[3], IDs [1, 2, 3]', 'registrations': 'array[0], IDs []'}
+  graph {'registrations-null-items': 0, 'session-conference-1': 244, 'session-conference-2': 143, 'session-conference-3': 162, 'sessions-null-items': 1214}
+seed-cold-sessions 200 299285 6b99485657
+  envelope
+  root ids [1, 2, 3]
+  top {'id': 1, 'conferenceId': 1, 'speakerId': 1, 'roomId': 1, 'title': 'EF Core Performance Deep Dive', 'capacity': 300, 'startTime': '2024-10-14T10:00:00', 'endTime': '2024-10-14T11:00:00'}
+  nav {'conference': {'id': 1}, 'speaker': {'id': 1}, 'room': {'id': 1}}
+  graph {'registrations-null-items': 0, 'session-conference-1': 133, 'session-conference-2': 159, 'session-conference-3': 126, 'sessions-null-items': 1215}
+01-conferences-list 200 549752 2855bc1604
+  root ids [1, 2, 3]
+  top {'id': 1, 'title': '.NET Summit 2024', 'status': 'COMPLETED', 'startDate': '2024-10-14T00:00:00', 'endDate': '2024-10-16T00:00:00'}
+  nav {'sessions': 'array[3], IDs [1, 2, 3]', 'registrations': 'array[1], IDs [1]'}
+  graph {'registration-conference-1': 136, 'registration-conference-2': 136, 'registrations-null-items': 162, 'session-conference-1': 385, 'session-conference-2': 223, 'session-conference-3': 254, 'sessions-null-items': 1692}
+02-conference-detail 200 141377 497dc97849
+  top {'id': 1, 'title': '.NET Summit 2024', 'status': 'COMPLETED', 'startDate': '2024-10-14T00:00:00', 'endDate': '2024-10-16T00:00:00'}
+  nav {'sessions': 'array[3], IDs [1, 2, 3]', 'registrations': 'array[1], IDs [1]', 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registration-conference-1': 35, 'registration-conference-2': 35, 'registrations-null-items': 36, 'session-conference-1': 97, 'session-conference-2': 63, 'session-conference-3': 60, 'sessions-null-items': 428}
+05-conference-sessions 200 594518 ade7de4dff
+  envelope
+  root ids [1, 2, 3]
+  top {'id': 1, 'conferenceId': 1, 'speakerId': 1, 'roomId': 1, 'title': 'EF Core Performance Deep Dive', 'capacity': 300, 'startTime': '2024-10-14T10:00:00', 'endTime': '2024-10-14T11:00:00'}
+  nav {'conference': {'id': 1}, 'speaker': {'id': 1}, 'room': {'id': 1}}
+  graph {'registration-conference-1': 169, 'registration-conference-2': 169, 'registrations-null-items': 246, 'session-conference-1': 277, 'session-conference-2': 279, 'session-conference-3': 234, 'sessions-null-items': 2077}
+07-conference-registrations 200 233719 a241d9290f
+  root ids [1]
+  top {'id': 1, 'conferenceId': 1, 'attendeeId': 1, 'status': 'CONFIRMED', 'registeredAt': '2026-01-03T15:00:01.123456'}
+  nav {'conference': {'id': 1}, 'attendee': {'id': 1}}
+  attendee {'id': 1, 'firstName': 'Fixture', 'lastName': 'Graph', 'email': 'graph@example.invalid'} array[2], IDs [None, 2]
+  graph {'registration-conference-1': 1, 'registration-conference-2': 35, 'registrations-null-items': 105, 'session-conference-1': 169, 'session-conference-2': 83, 'session-conference-3': 112, 'sessions-null-items': 826}
+09-session-detail 200 202499 245704c41b
+  top {'id': 1, 'conferenceId': 1, 'speakerId': 1, 'roomId': 1, 'title': 'EF Core Performance Deep Dive', 'capacity': 300, 'startTime': '2024-10-14T10:00:00', 'endTime': '2024-10-14T11:00:00'}
+  nav {'conference': {'id': 1}, 'speaker': {'id': 1}, 'room': {'id': 1}, 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registration-conference-1': 55, 'registration-conference-2': 55, 'registrations-null-items': 82, 'session-conference-1': 95, 'session-conference-2': 97, 'session-conference-3': 82, 'sessions-null-items': 699}
+11-speakers-list 200 699830 3cc1674108
+  root ids [1, 2, 3]
+  top {'id': 1, 'firstName': 'Alice', 'lastName': 'Novak', 'email': 'alice.novak@example.com'}
+  nav {'sessions': 'array[2], IDs [1, 6]'}
+  graph {'registration-conference-1': 199, 'registration-conference-2': 199, 'registrations-null-items': 281, 'session-conference-1': 451, 'session-conference-2': 283, 'session-conference-3': 272, 'sessions-null-items': 2059}
+03-conference-create 200 277 918b459e43
+  top {'id': 4, 'title': 'Fixture Conference', 'status': 'active', 'startDate': '2026-12-10T09:00:00.1234567Z', 'endDate': '2026-12-11T15:00:00+00:00'}
+  nav {'sessions': 'array[0], IDs []', 'registrations': 'array[0], IDs []'}
+  graph {'registrations-null-items': 0, 'sessions-null-items': 0}
+conference-created-same-process 200 277 918b459e43
+  top {'id': 4, 'title': 'Fixture Conference', 'status': 'active', 'startDate': '2026-12-10T09:00:00.1234567Z', 'endDate': '2026-12-11T15:00:00+00:00'}
+  nav {'sessions': 'array[0], IDs []', 'registrations': 'array[0], IDs []'}
+  graph {'registrations-null-items': 0, 'sessions-null-items': 0}
+conference-created-fresh-process 200 285 81308e511f
+  top {'id': 4, 'title': 'Fixture Conference', 'status': 'active', 'startDate': '2026-12-10T09:00:00.123456', 'endDate': '2026-12-11T15:00:00'}
+  nav {'sessions': 'array[0], IDs []', 'registrations': 'array[0], IDs []', 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registrations-null-items': 0, 'sessions-null-items': 0}
+04-conference-update 200 275 f54fa78ce4
+  top {'id': 4, 'title': 'Fixture Updated', 'status': 'ACTIVE', 'startDate': '2026-12-10T00:00:00', 'endDate': '2026-12-11T16:00:00'}
+  nav {'sessions': 'array[0], IDs []', 'registrations': 'array[0], IDs []', 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registrations-null-items': 0, 'sessions-null-items': 0}
+conference-empty-sessions 200 11 8fe32e407a
+  envelope
+  root ids []
+conference-empty-registrations 200 2 4f53cda18c
+  root ids []
+06-session-create 200 232 30dc02083d
+  envelope
+  top {'id': 8, 'conferenceId': 4, 'speakerId': 1, 'roomId': 1, 'title': 'Fixture Session', 'capacity': 4, 'startTime': '2026-12-10T10:15:00', 'endTime': '2026-12-10T11:15:03.12Z'}
+  nav {'conference': None, 'speaker': None, 'room': None}
+  graph {'session-conference-4': 1}
+session-created-same-process 200 223 2066b658a2
+  top {'id': 8, 'conferenceId': 4, 'speakerId': 1, 'roomId': 1, 'title': 'Fixture Session', 'capacity': 4, 'startTime': '2026-12-10T10:15:00', 'endTime': '2026-12-10T11:15:03.12Z'}
+  nav {'conference': None, 'speaker': None, 'room': None}
+  graph {'session-conference-4': 1}
+session-created-fresh-process 200 443220 d50ef443f0
+  top {'id': 8, 'conferenceId': 4, 'speakerId': 1, 'roomId': 1, 'title': 'Fixture Session', 'capacity': 4, 'startTime': '2026-12-10T10:15:00', 'endTime': '2026-12-10T11:15:03.12'}
+  nav {'conference': {'id': 4}, 'speaker': {'id': 1}, 'room': {'id': 1}, 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registration-conference-1': 124, 'registration-conference-2': 124, 'registrations-null-items': 179, 'session-conference-1': 264, 'session-conference-2': 214, 'session-conference-3': 164, 'session-conference-4': 1, 'sessions-null-items': 1324}
+10-session-update 200 518 b3494676ec
+  top {'id': 8, 'conferenceId': 4, 'speakerId': None, 'roomId': None, 'title': 'Fixture Session Updated', 'capacity': 4, 'startTime': '2026-12-10T10:00:00+00:00', 'endTime': '2026-12-10T11:15:03.12Z'}
+  nav {'conference': {'id': 4}, 'speaker': None, 'room': None, 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registrations-null-items': 0, 'session-conference-4': 1, 'sessions-null-items': 1}
+12-speaker-create 200 89 96389a77a9
+  top {'id': 4, 'firstName': 'Fixture', 'lastName': 'Speaker', 'email': None}
+  nav {'sessions': 'array[0], IDs []'}
+  graph {'sessions-null-items': 0}
+08-register-standalone 200 244 8a0d8e826c
+  top {'id': 3, 'conferenceId': 4, 'attendeeId': 2, 'status': 'CONFIRMED', 'registeredAt': '2026-11-23T23:22:49.041146Z'}
+  nav {'conference': None, 'attendee': {'id': 2}}
+  attendee {'id': 2, 'firstName': 'Fixture', 'lastName': 'Attendee', 'email': 'repeat@example.invalid'} array[1], IDs [None]
+  graph {'registration-conference-4': 1, 'registrations-null-items': 1}
+registration-same-process 200 246 52dd558eeb
+  root ids [3]
+  top {'id': 3, 'conferenceId': 4, 'attendeeId': 2, 'status': 'CONFIRMED', 'registeredAt': '2026-11-23T23:22:49.041146Z'}
+  nav {'conference': None, 'attendee': {'id': 2}}
+  attendee {'id': 2, 'firstName': 'Fixture', 'lastName': 'Attendee', 'email': 'repeat@example.invalid'} array[1], IDs [None]
+  graph {'registration-conference-4': 1, 'registrations-null-items': 1}
+register-modal-repeat 200 385 5a97b61489
+  top {'id': 4, 'conferenceId': 4, 'attendeeId': 2, 'status': 'CONFIRMED', 'registeredAt': '2026-11-23T23:22:49.150437Z'}
+  nav {'conference': None, 'attendee': {'id': 2}}
+  attendee {'id': 2, 'firstName': 'Fixture', 'lastName': 'Attendee', 'email': 'repeat@example.invalid'} array[2], IDs [3, None]
+  graph {'registration-conference-4': 2, 'registrations-null-items': 1}
+registration-fresh-process 200 3257 72b584b1c4
+  root ids [3, 4]
+  top {'id': 3, 'conferenceId': 4, 'attendeeId': 2, 'status': 'CONFIRMED', 'registeredAt': '2026-11-23T23:22:49.041146'}
+  nav {'conference': {'id': 4}, 'attendee': {'id': 2}}
+  attendee {'id': 2, 'firstName': 'Fixture', 'lastName': 'Attendee', 'email': 'repeat@example.invalid'} array[2], IDs [None, 4]
+  graph {'registration-conference-4': 6, 'registrations-null-items': 12, 'session-conference-4': 4, 'sessions-null-items': 0}
+missing-conference 404 0 e3b0c44298
+missing-session 404 0 e3b0c44298
+missing-conference-update 404 0 e3b0c44298
+missing-session-update 404 0 e3b0c44298
+unknown-conference-sessions 200 11 8fe32e407a
+  envelope
+  root ids []
+unknown-conference-registrations 200 2 4f53cda18c
+  root ids []
+malformed-conference-id 404 0 e3b0c44298
+malformed-session-list-id 200 11 8fe32e407a
+  envelope
+  root ids []
+malformed-conference-json 500 0 e3b0c44298
+malformed-session-date 500 0 e3b0c44298
+bad-speaker-fk 500 0 e3b0c44298
+bad-room-fk 500 0 e3b0c44298
+missing-session-parent 500 0 e3b0c44298
+missing-register-parent 500 0 e3b0c44298
+empty-speaker-fields 200 75 d08a2cb2cb
+  top {'id': 5, 'firstName': '', 'lastName': '', 'email': None}
+  nav {'sessions': 'array[0], IDs []'}
+  graph {'sessions-null-items': 0}
+invalid-speaker-email 200 101 52e002bfbf
+  top {'id': 6, 'firstName': 'Fixture', 'lastName': 'Bad Email', 'email': 'not-an-email'}
+  nav {'sessions': 'array[0], IDs []'}
+  graph {'sessions-null-items': 0}
+omitted-conference-put-scalars 200 1271 49da92cf49
+  top {'id': 4, 'title': 'Only Title', 'status': 'UPCOMING', 'startDate': '0001-01-01T00:00:00', 'endDate': '0001-01-01T00:00:00'}
+  nav {'sessions': 'array[1], IDs [8]', 'registrations': 'array[2], IDs [3, 4]', 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registration-conference-4': 4, 'registrations-null-items': 2, 'session-conference-4': 1, 'sessions-null-items': 0}
+omitted-session-put-scalars 200 1255 1ffec2a009
+  top {'id': 8, 'conferenceId': 4, 'speakerId': None, 'roomId': None, 'title': 'Only Title', 'capacity': 0, 'startTime': '0001-01-01T00:00:00', 'endTime': '0001-01-01T00:00:00'}
+  nav {'conference': {'id': 4}, 'speaker': None, 'room': None, 'lazyLoader': {'id': None}}
+  graph {"loader-{'id': None}": 1, 'registration-conference-4': 4, 'registrations-null-items': 2, 'session-conference-4': 1, 'sessions-null-items': 1}

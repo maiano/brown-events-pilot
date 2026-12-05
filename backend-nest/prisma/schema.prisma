@@ -1,0 +1,94 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Attendee {
+  id            Int            @id(map: "PK_attendees") @default(autoincrement()) @map("Id")
+  firstName     String         @map("FirstName") @db.Text
+  lastName      String         @map("LastName") @db.Text
+  email         String         @unique(map: "UQ_attendees_Email") @map("Email") @db.Text
+  registrations Registration[]
+
+  @@map("attendees")
+}
+
+model Conference {
+  id            Int            @id(map: "PK_conferences") @default(autoincrement()) @map("Id")
+  title         String         @map("Title") @db.Text
+  description   String?        @map("Description") @db.Text
+  location      String?        @map("Location") @db.Text
+  venue         String?        @map("Venue") @db.Text
+  startDate     DateTime       @map("StartDate") @db.Timestamp(6)
+  endDate       DateTime       @map("EndDate") @db.Timestamp(6)
+  status        String         @map("Status") @db.Text
+  maxAttendees  Int?           @map("MaxAttendees")
+  organizerName String?        @map("OrganizerName") @db.Text
+  website       String?        @map("Website") @db.Text
+  sessions      Session[]
+  registrations Registration[]
+
+  @@map("conferences")
+}
+
+model Registration {
+  id           Int        @id(map: "PK_registrations") @default(autoincrement()) @map("Id")
+  registeredAt DateTime   @map("RegisteredAt") @db.Timestamp(6)
+  status       String     @map("Status") @db.Text
+  conferenceId Int        @map("ConferenceId")
+  attendeeId   Int        @map("AttendeeId")
+  conference   Conference @relation(fields: [conferenceId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_registrations_conferences_ConferenceId")
+  attendee     Attendee   @relation(fields: [attendeeId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_registrations_attendees_AttendeeId")
+
+  @@unique([conferenceId, attendeeId], map: "UQ_registrations_ConferenceId_AttendeeId")
+  @@index([attendeeId], map: "IX_registrations_AttendeeId")
+  @@index([conferenceId], map: "IX_registrations_ConferenceId")
+  @@map("registrations")
+}
+
+model Room {
+  id       Int       @id(map: "PK_rooms") @default(autoincrement()) @map("Id")
+  name     String    @map("Name") @db.Text
+  capacity Int       @map("Capacity")
+  location String?   @map("Location") @db.Text
+  sessions Session[]
+
+  @@map("rooms")
+}
+
+model Session {
+  id           Int        @id(map: "PK_sessions") @default(autoincrement()) @map("Id")
+  title        String     @map("Title") @db.Text
+  description  String?    @map("Description") @db.Text
+  startTime    DateTime   @map("StartTime") @db.Timestamp(6)
+  endTime      DateTime   @map("EndTime") @db.Timestamp(6)
+  capacity     Int        @map("Capacity")
+  conferenceId Int        @map("ConferenceId")
+  speakerId    Int?       @map("SpeakerId")
+  roomId       Int?       @map("RoomId")
+  conference   Conference @relation(fields: [conferenceId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_sessions_conferences_ConferenceId")
+  speaker      Speaker?   @relation(fields: [speakerId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_sessions_speakers_SpeakerId")
+  room         Room?      @relation(fields: [roomId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_sessions_rooms_RoomId")
+
+  @@index([conferenceId], map: "IX_sessions_ConferenceId")
+  @@index([roomId], map: "IX_sessions_RoomId")
+  @@index([speakerId], map: "IX_sessions_SpeakerId")
+  @@map("sessions")
+}
+
+model Speaker {
+  id        Int       @id(map: "PK_speakers") @default(autoincrement()) @map("Id")
+  firstName String    @map("FirstName") @db.Text
+  lastName  String    @map("LastName") @db.Text
+  bio       String?   @map("Bio") @db.Text
+  email     String?   @map("Email") @db.Text
+  sessions  Session[]
+
+  @@map("speakers")
+}
